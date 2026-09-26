@@ -1572,6 +1572,162 @@ html.nav-intro-done .nav__pill { animation: none; }
 .free__foot a { color: var(--text-tertiary); text-decoration: underline; text-underline-offset: 3px; }
 .free__foot a:hover { color: var(--text-primary); }
 
+/* Platform segmented control for download section */
+.platform-tabs-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: calc(var(--gap-heading) - 6px);
+  margin-bottom: 2px;
+  position: relative;
+  z-index: 2;
+}
+
+.platform-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  background: var(--bg-well);
+  border: 1px solid var(--glass-border);
+  border-radius: 9999px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+  -webkit-backdrop-filter: var(--glass-blur-soft);
+  backdrop-filter: var(--glass-blur-soft);
+}
+
+.platform-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-out);
+}
+
+.platform-tab:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.platform-tab.is-active {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.12);
+  font-weight: 600;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.platform-tab svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+.platform-tab__ver {
+  font-size: 11px;
+  opacity: 0.65;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 2px 7px;
+  border-radius: 6px;
+  margin-left: 2px;
+}
+
+.platform-tab.is-active .platform-tab__ver {
+  background: rgba(255, 255, 255, 0.15);
+  opacity: 0.9;
+}
+
+.platform-pane {
+  animation: platform-fade-in var(--dur-fast) var(--ease-out);
+}
+
+@keyframes platform-fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.linux-downloads {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.linux-downloads .btn--applepill,
+.linux-downloads .btn--darkpill {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Hero platform chip links */
+.hero__platforms {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--text-quaternary);
+}
+
+.hero__platforms-label {
+  color: var(--text-tertiary);
+}
+
+.hero__platform-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  transition: all var(--dur-fast) var(--ease-out);
+}
+
+.hero__platform-chip:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.hero__platform-icon {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+
+.hero__platform-sep {
+  color: var(--text-quaternary);
+  opacity: 0.5;
+}
+
+@media (max-width: 560px) {
+  .platform-tabs {
+    gap: 2px;
+    padding: 3px;
+  }
+  .platform-tab {
+    padding: 0 10px;
+    font-size: 13px;
+    height: 34px;
+  }
+  .platform-tab__ver {
+    display: none;
+  }
+}
+
+
 /* ---------------------------------------------------------------------- */
 /* Blog                                                                   */
 /* ---------------------------------------------------------------------- */

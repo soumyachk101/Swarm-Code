@@ -252,6 +252,148 @@
 })();
 
 /* ------------------------------------------------------------------- */
+/* Platform switcher & OS auto-detection                              */
+/* ------------------------------------------------------------------- */
+(function () {
+  "use strict";
+
+  var DOWNLOADS = {
+    mac: {
+      url: "https://github.com/soumyachk101/Swarm-Code-Release/releases/latest/download/Swarm-Code.dmg",
+      text: "Download for macOS",
+      icon: "#apple-mark"
+    },
+    windows: {
+      url: "https://github.com/soumyachk101/SwarmCode-Dessktop-Release/releases/download/v1.0.0/Swarm-Code-1.0.0-x64.exe",
+      text: "Download for Windows",
+      icon: "#windows-mark"
+    },
+    linux: {
+      url: "https://github.com/soumyachk101/SwarmCode-Dessktop-Release/releases/download/v1.0.0/Swarm-Code-1.0.0-x86_64.AppImage",
+      text: "Download for Linux",
+      icon: "#linux-mark"
+    }
+  };
+
+  function detectOS() {
+    var ua = (navigator.userAgent || "").toLowerCase();
+    var platform = (navigator.platform || "").toLowerCase();
+    if (ua.indexOf("win") !== -1 || platform.indexOf("win") !== -1) return "windows";
+    if (ua.indexOf("linux") !== -1 || platform.indexOf("linux") !== -1) {
+      if (ua.indexOf("android") !== -1) return "mac";
+      return "linux";
+    }
+    return "mac";
+  }
+
+  function selectPlatform(platform, smoothScroll) {
+    var tabs = document.querySelectorAll(".platform-tab");
+    var panes = document.querySelectorAll(".platform-pane");
+    if (!tabs.length || !panes.length) return;
+
+    tabs.forEach(function (tab) {
+      var isCurrent = tab.getAttribute("data-platform") === platform;
+      tab.classList.toggle("is-active", isCurrent);
+      tab.setAttribute("aria-selected", isCurrent ? "true" : "false");
+    });
+
+    panes.forEach(function (pane) {
+      var isCurrent = pane.id === "pane-" + platform;
+      if (isCurrent) {
+        pane.removeAttribute("hidden");
+        pane.style.display = "";
+        pane.classList.add("is-visible", "is-settled");
+      } else {
+        pane.setAttribute("hidden", "");
+        pane.style.display = "none";
+      }
+    });
+
+    if (smoothScroll) {
+      var target = document.getElementById("download");
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth" });
+      }
+    }
+  }
+
+  function updateCtaButton(btn, textEl, cfg) {
+    if (!btn || !cfg) return;
+    btn.href = cfg.url;
+    if (textEl) textEl.textContent = cfg.text;
+    var iconUse = btn.querySelector("use");
+    if (iconUse) iconUse.setAttribute("href", cfg.icon);
+    btn.setAttribute("aria-label", cfg.text);
+  }
+
+  function updatePlatformChips(currentOS) {
+    var container = document.getElementById("hero-platform-chips");
+    if (!container) return;
+
+    var others = ["mac", "windows", "linux"].filter(function (os) { return os !== currentOS; });
+    var labels = { mac: "macOS", windows: "Windows", linux: "Linux" };
+    var icons = { mac: "#apple-mark", windows: "#windows-mark", linux: "#linux-mark" };
+
+    var html = '<span class="hero__platforms-label">Also available for:</span>';
+    others.forEach(function (os, i) {
+      if (i > 0) html += '<span class="hero__platform-sep">·</span>';
+      html += '<a class="hero__platform-chip" href="#download" data-select-platform="' + os + '">' +
+        '<svg class="hero__platform-icon" aria-hidden="true"><use href="' + icons[os] + '"/></svg>' +
+        '<span>' + labels[os] + '</span></a>';
+    });
+    container.innerHTML = html;
+
+    container.querySelectorAll("[data-select-platform]").forEach(function (chip) {
+      chip.addEventListener("click", function (e) {
+        e.preventDefault();
+        var plat = chip.getAttribute("data-select-platform");
+        selectPlatform(plat, true);
+      });
+    });
+  }
+
+  function initPlatforms() {
+    var os = detectOS();
+
+    // Wire tab clicks
+    var tabs = document.querySelectorAll(".platform-tab");
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        var plat = tab.getAttribute("data-platform");
+        selectPlatform(plat, false);
+      });
+    });
+
+    // Wire initial hero chips
+    var chips = document.querySelectorAll("[data-select-platform]");
+    chips.forEach(function (chip) {
+      chip.addEventListener("click", function (e) {
+        e.preventDefault();
+        var plat = chip.getAttribute("data-select-platform");
+        selectPlatform(plat, true);
+      });
+    });
+
+    // If detected OS is Windows or Linux, update CTAs, tabs, and chips
+    if (os === "windows" || os === "linux") {
+      var cfg = DOWNLOADS[os];
+      updateCtaButton(document.getElementById("hero-download-btn"), document.getElementById("hero-download-text"), cfg);
+      updateCtaButton(document.getElementById("outro-download-btn"), document.getElementById("outro-download-text"), cfg);
+      updateCtaButton(document.getElementById("footer-download-btn"), document.getElementById("footer-download-text"), cfg);
+
+      updatePlatformChips(os);
+      selectPlatform(os, false);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initPlatforms);
+  } else {
+    initPlatforms();
+  }
+})();
+
+/* ------------------------------------------------------------------- */
 /* Button morph hover: builds the two content layers the shared hover    */
 /* needs (see "Morph hover" in assets/css/site.css).                     */
 /* ------------------------------------------------------------------- */

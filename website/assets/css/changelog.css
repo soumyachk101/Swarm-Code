@@ -198,6 +198,17 @@
   --channel-glyph: #dbe7ff;
 }
 
+.changelog-entry__channel--platform {
+  --channel-deep: #171f2d;
+  --channel-bright: #293548;
+  --channel-mid: #1f2a3a;
+  --channel-glow: rgba(0, 0, 0, 0.3);
+  --channel-glyph: #94a3b8;
+  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  margin-left: 6px;
+}
+
 /* The glyph is sized and tinted once: a droplet on the same 11px
    silhouette slot Swarm Code's moon and flask use. */
 .changelog-entry__channel-glyph {

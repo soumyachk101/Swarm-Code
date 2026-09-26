@@ -114,9 +114,13 @@
   }
 
   // The name a human would use for a build: "1.3.0" -> "Swarm Code 1.3.0".
-  function displayTitle(version) {
+  function displayTitle(version, platform) {
     var raw = String(version || "").trim();
-    return raw ? "Swarm Code " + raw : "New release";
+    if (!raw) return "New release";
+    if (platform === "windows, linux" || platform === "windows" || platform === "linux" || platform === "desktop") {
+      return "Swarm Code " + raw + " (Windows & Linux)";
+    }
+    return "Swarm Code " + raw;
   }
 
   // The channel glyph, built as a real <svg> node because everything on
@@ -146,6 +150,14 @@
     badge.className = "changelog-entry__channel changelog-entry__channel--stable";
     badge.appendChild(dropletGlyph());
     badge.appendChild(document.createTextNode("Stable"));
+    return badge;
+  }
+
+  function platformBadge(platform) {
+    if (!platform) return null;
+    var badge = document.createElement("span");
+    badge.className = "changelog-entry__channel changelog-entry__channel--platform";
+    badge.textContent = platform === "mac" ? "macOS" : (platform === "windows, linux" ? "Windows & Linux" : platform);
     return badge;
   }
 
@@ -286,12 +298,16 @@
       dateRow.className = "changelog-entry__date";
       dateRow.appendChild(document.createTextNode(formattedDate));
       dateRow.appendChild(channelBadge());
+      if (release.platform) {
+        var pb = platformBadge(release.platform);
+        if (pb) dateRow.appendChild(pb);
+      }
       pin.appendChild(dateRow);
     }
 
     var title = document.createElement("h2");
     title.className = "changelog-entry__title";
-    title.textContent = displayTitle(version);
+    title.textContent = displayTitle(version, release.platform);
     pin.appendChild(title);
 
     if (version) {
@@ -360,6 +376,9 @@
 
   function sortedReleases(releases) {
     return releases.slice().sort(function (a, b) {
+      if (a && b && a.date && b.date && a.date !== b.date) {
+        return b.date.localeCompare(a.date);
+      }
       return compareVersions(b && b.version, a && a.version);
     });
   }

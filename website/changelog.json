@@ -1,6 +1,30 @@
 {
-  "generated_at": "2026-09-26T07:20:24.128935+00:00",
+  "generated_at": "2026-09-27T02:00:00.000000+00:00",
   "releases": [
+    {
+      "version": "1.0.0",
+      "date": "2026-09-27",
+      "platform": "windows, linux",
+      "summary": "Swarm Code Desktop 1.0.0 brings official Windows and Linux support to the Swarm Code ecosystem. Packaged with electron-builder as standalone 64-bit Windows installers (.exe) and universal Linux binaries (.AppImage and .deb) with automated background update streams and multi-agent workflow parity.",
+      "sections": [
+        {
+          "title": "New features",
+          "items": [
+            "Native Windows Support: Complete Windows 10 & 11 (64-bit x64) desktop experience with native window controls, hardware acceleration, and integrated Git for Windows path discovery.",
+            "Universal Linux Packaging: Distributed as standalone universal x86_64 AppImage and Debian/Ubuntu .deb packages with system tray and notification support.",
+            "Automated Updates: Independent Windows and Linux release channel via GitHub Releases with built-in checksum verification and auto-updater feeds (`latest.yml` & `latest-linux.yml`).",
+            "Multi-Agent Workflow Parity: Full Hydra parallel coding teams, git worktrees, checkpoint rewinds, diff viewer, terminal per thread, and provider CLI integration (`codex`, `claude`, `copilot`, `pi`, `command-code`, etc.)."
+          ]
+        },
+        {
+          "title": "Updates",
+          "items": [
+            "Official Swarm Code Desktop Branding: Unified desktop artifact names (`Swarm-Code-1.0.0-x64.exe`, `Swarm-Code-1.0.0-x86_64.AppImage`, `Swarm-Code-1.0.0-amd64.deb`) published to `SwarmCode-Dessktop-Release`."
+          ]
+        }
+      ],
+      "thanks": []
+    },
     {
       "version": "1.8.8",
       "date": "2026-09-26",

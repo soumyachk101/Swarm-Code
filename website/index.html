@@ -55,6 +55,7 @@
 
   <script>try{if(sessionStorage.getItem("swarmcodeNavIntro")||sessionStorage.getItem("swarmaiNavIntro")){document.documentElement.className+=" nav-intro-done";}else{sessionStorage.setItem("swarmcodeNavIntro","1");}}catch(e){}</script>
   <link rel="stylesheet" href="assets/css/site.css?v=14">
+  <link rel="stylesheet" href="assets/css/animations.css?v=1">
   <link rel="stylesheet" href="assets/css/wordscroll.css?v=5">
   <noscript><style>.reveal { opacity: 1; transform: none; } .hero__field, .outro__field { display: none; }</style></noscript>
 
@@ -68,9 +69,9 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "Swarm Code",
-    "operatingSystem": "macOS 26",
+    "operatingSystem": "macOS 26, Windows 10/11, Linux",
     "applicationCategory": "DeveloperApplication",
-    "description": "The coding app by Soumya Chakraborty. A native macOS app for your coding agents.",
+    "description": "The coding app by Soumya Chakraborty. A native coding app for macOS, Windows, and Linux for your AI agents.",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
     "author": { "@type": "Person", "name": "Soumya Chakraborty", "url": "https://swarmcode.vercel.app" },
     "url": "https://swarmcode.vercel.app/",
@@ -81,9 +82,11 @@
 </head>
 
 <body>
-  <!-- One Apple mark for every "for macOS" pill on the page. -->
+  <!-- SVG icon sprite -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <symbol id="apple-mark" viewBox="0 0 16 19.81"><path d="M 15.489 6.754 C 15.375 6.843 13.362 7.986 13.362 10.528 C 13.362 13.468 15.923 14.508 16 14.534 C 15.988 14.597 15.593 15.958 14.65 17.345 C 13.809 18.565 12.93 19.784 11.594 19.784 C 10.257 19.784 9.913 19.001 8.37 19.001 C 6.867 19.001 6.332 19.81 5.11 19.81 C 3.887 19.81 3.035 18.68 2.054 17.293 C 0.918 15.665 0 13.135 0 10.734 C 0 6.883 2.484 4.84 4.929 4.84 C 6.228 4.84 7.311 5.7 8.127 5.7 C 8.903 5.7 10.114 4.788 11.592 4.788 C 12.152 4.788 14.164 4.84 15.489 6.754 Z M 10.89 3.158 C 11.501 2.427 11.934 1.413 11.934 0.398 C 11.934 0.258 11.922 0.115 11.896 0 C 10.902 0.038 9.719 0.668 9.005 1.502 C 8.445 2.144 7.922 3.158 7.922 4.186 C 7.922 4.341 7.948 4.495 7.96 4.545 C 8.023 4.557 8.125 4.571 8.227 4.571 C 9.119 4.571 10.241 3.968 10.89 3.158 Z" fill="currentColor"/></symbol>
+    <symbol id="windows-mark" viewBox="0 0 16 16"><path d="M0 2.248 6.545 1.35v6.248H0V2.248Zm0 6.094h6.545v6.308L0 13.75V8.342Zm7.273-7.1 8.727-1.24v7.442H7.273V1.242Zm0 7.1h8.727v7.458l-8.727-1.248V8.342Z" fill="currentColor"/></symbol>
+    <symbol id="linux-mark" viewBox="0 0 448 512"><path d="M224.2 0c-40.7 0-61.9 22.8-71.5 48.7-4.1 11.2-5.7 23.3-5.7 35.5 0 13.9 2.2 28.5 6.1 42.1-23.7 13.8-39.7 39.4-39.7 68.7 0 14.6 4.1 28.2 11.2 39.8-10.7 20.3-16.7 43.4-16.7 67.8 0 54.4 29.5 101.9 72.8 127.3-6.2 14.9-18.4 26.6-33.8 33-14.7 6.1-31.9 9.3-50.6 9.3-15.6 0-30.4-2.2-43.8-6.3-4.8-1.5-9.9 1.1-11.4 5.9-1.5 4.8 1.1 9.9 5.9 11.4 15.6 4.8 32.7 7.4 50.8 7.4 21.6 0 41.5-3.7 58.7-10.8 19.3-8 34.6-21.8 44.5-39.3 7.8 1.4 15.8 2.2 23.9 2.2s16.1-.8 23.9-2.2c9.9 17.5 25.2 31.3 44.5 39.3 17.2 7.1 37.1 10.8 58.7 10.8 18.1 0 35.2-2.6 50.8-7.4 4.8-1.5 7.4-6.6 5.9-11.4-1.5-4.8-6.6-7.4-11.4-5.9-13.4 4.1-28.2 6.3-43.8 6.3-18.7 0-35.9-3.2-50.6-9.3-15.4-6.4-27.6-18.1-33.8-33 43.3-25.4 72.8-72.9 72.8-127.3 0-24.4-6-47.5-16.7-67.8 7.1-11.6 11.2-25.2 11.2-39.8 0-29.3-16-54.9-39.7-68.7 3.9-13.6 6.1-28.2 6.1-42.1 0-12.2-1.6-24.3-5.7-35.5-9.6-25.9-30.8-48.7-71.5-48.7z" fill="currentColor"/></symbol>
   </svg>
 
   <!-- Fixed notch navigation -->
@@ -120,22 +123,38 @@
         <canvas></canvas>
       </div>
 
+      <!-- Animated glow orbs -->
+      <div class="hero__orb hero__orb--primary" aria-hidden="true"></div>
+      <div class="hero__orb hero__orb--secondary" aria-hidden="true"></div>
+
       <div class="container hero__inner">
         <a class="hero__kicker reveal" data-reveal-on-load href="#mac">
           <img class="hero__kicker-mark" src="assets/brand/swarmcode-icon-96.png" alt="" height="20">
           <span>The coding app by Soumya Chakraborty</span>
           <svg class="hero__kicker-arrow" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg>
         </a>
-        <h1 class="hero__title reveal" data-reveal-on-load style="--reveal-delay: 60ms"><span class="hero__charged">Supercharged<span class="hero__charged-sheen" aria-hidden="true">Supercharged</span><svg class="hero__charge-entry" viewBox="0 0 180 600" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false"><text x="86" y="24">1</text><text class="dim" x="98" y="52">0</text><text x="82" y="80">0</text><text class="dim" x="94" y="108">1</text><text x="90" y="136">1</text><text class="dim" x="80" y="164">0</text><text x="96" y="192">1</text><text class="dim" x="88" y="220">0</text><text x="84" y="248">0</text><text class="dim" x="98" y="276">1</text><text x="90" y="304">1</text><text class="dim" x="82" y="332">1</text><text x="94" y="360">0</text><text class="dim" x="86" y="388">1</text><text x="98" y="416">0</text><text class="dim" x="90" y="444">0</text><text x="82" y="472">1</text><text class="dim" x="94" y="500">1</text><text x="88" y="528">0</text><text class="dim" x="96" y="556">1</text><text x="90" y="584">1</text></svg></span><br><span class="hero__mac">coding agent for <svg class="hero__apple" aria-hidden="true" focusable="false"><use href="#apple-mark"/></svg>Mac</span></h1>
+        <h1 class="hero__title reveal" data-reveal-on-load style="--reveal-delay: 60ms"><span class="hero__charged">Supercharged<span class="hero__charged-sheen" aria-hidden="true">Supercharged</span><svg class="hero__charge-entry" viewBox="0 0 180 600" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false"><text x="86" y="24">1</text><text class="dim" x="98" y="52">0</text><text x="82" y="80">0</text><text class="dim" x="94" y="108">1</text><text x="90" y="136">1</text><text class="dim" x="80" y="164">0</text><text x="96" y="192">1</text><text class="dim" x="88" y="220">0</text><text x="84" y="248">0</text><text class="dim" x="98" y="276">1</text><text x="90" y="304">1</text><text class="dim" x="82" y="332">1</text><text x="94" y="360">0</text><text class="dim" x="86" y="388">1</text><text x="98" y="416">0</text><text class="dim" x="90" y="444">0</text><text x="82" y="472">1</text><text class="dim" x="94" y="500">1</text><text x="88" y="528">0</text><text class="dim" x="96" y="556">1</text><text x="90" y="584">1</text></svg></span><br><span class="hero__mac">coding agent for <svg class="hero__apple" aria-hidden="true" focusable="false"><use href="#apple-mark"/></svg>Mac, Windows &amp; Linux</span></h1>
         <p class="hero__subtitle reveal" data-reveal-on-load style="--reveal-delay: 120ms">Hydra is on from your first chat: one chat leads a team of heads that work in parallel, each in a copy of your project, and their work lands as one merge. Codex, Claude, Cursor, OpenCode, Grok, Antigravity, Copilot, Command Code, Pi, DeepSeek, Meta and Z.ai, in one Liquid Glass window on your own subscriptions. Free and open source.</p>
         <div class="hero__actions reveal" data-reveal-on-load style="--reveal-delay: 180ms">
-          <a class="btn--applepill" data-download-link href="https://github.com/soumyachk101/Swarm-Code-Release/releases/latest/download/Swarm-Code.dmg">
+          <a class="btn--applepill" id="hero-download-btn" data-download-link href="https://github.com/soumyachk101/Swarm-Code-Release/releases/latest/download/Swarm-Code.dmg">
             <svg class="btn--applepill-logo" aria-hidden="true"><use href="#apple-mark"/></svg>
-            <span>Download for macOS</span>
+            <span id="hero-download-text">Download for macOS</span>
           </a>
           <a class="btn--darkpill" href="#highlights" aria-label="See the highlights, scrolls down" data-morph-glyph="arrow-down">
             <span>See what it does</span>
             <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5"/></svg>
+          </a>
+        </div>
+        <div class="hero__platforms reveal" id="hero-platform-chips" data-reveal-on-load style="--reveal-delay: 240ms">
+          <span class="hero__platforms-label">Also available for:</span>
+          <a class="hero__platform-chip" href="#download" data-select-platform="windows">
+            <svg class="hero__platform-icon" aria-hidden="true"><use href="#windows-mark"/></svg>
+            <span>Windows</span>
+          </a>
+          <span class="hero__platform-sep">·</span>
+          <a class="hero__platform-chip" href="#download" data-select-platform="linux">
+            <svg class="hero__platform-icon" aria-hidden="true"><use href="#linux-mark"/></svg>
+            <span>Linux</span>
           </a>
         </div>
       </div>
@@ -540,7 +559,29 @@
           <p class="section-subtitle reveal">Swarm Code is free and open source under the MIT License. It drives the agents you already pay for, so there is nothing to pay for here.</p>
         </div>
 
-        <div class="free reveal">
+        <!-- Platform Tabs -->
+        <div class="platform-tabs-wrap reveal">
+          <div class="platform-tabs" role="tablist" aria-label="Operating system selection">
+            <button class="platform-tab is-active" id="tab-mac" type="button" role="tab" aria-selected="true" aria-controls="pane-mac" data-platform="mac">
+              <svg aria-hidden="true"><use href="#apple-mark"/></svg>
+              <span>macOS</span>
+              <span class="platform-tab__ver">v1.8.8</span>
+            </button>
+            <button class="platform-tab" id="tab-windows" type="button" role="tab" aria-selected="false" aria-controls="pane-windows" data-platform="windows">
+              <svg aria-hidden="true"><use href="#windows-mark"/></svg>
+              <span>Windows</span>
+              <span class="platform-tab__ver">v1.0.0</span>
+            </button>
+            <button class="platform-tab" id="tab-linux" type="button" role="tab" aria-selected="false" aria-controls="pane-linux" data-platform="linux">
+              <svg aria-hidden="true"><use href="#linux-mark"/></svg>
+              <span>Linux</span>
+              <span class="platform-tab__ver">v1.0.0</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- macOS Pane -->
+        <div class="free platform-pane reveal" id="pane-mac" role="tabpanel" aria-labelledby="tab-mac">
           <div class="free__app">
             <img src="assets/brand/swarmcode-icon-96.png" alt="" width="34" height="34" loading="lazy" decoding="async">
             <span>Swarm Code for macOS<small>Version 1.8.8 · Apple silicon</small></span>
@@ -551,14 +592,64 @@
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span>At least one provider installed and signed in, for example <code>codex login</code> or <code>claude auth login</code></span></li>
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span>Git, plus <code>gh</code> or <code>glab</code> for pull requests</span></li>
           </ul>
-          <a class="btn--applepill" data-download-link href="https://github.com/soumyachk101/Swarm-Code-Release/releases/latest/download/Swarm-Code.dmg">
+          <a class="btn--applepill" data-download-link="mac" href="https://github.com/soumyachk101/Swarm-Code-Release/releases/latest/download/Swarm-Code.dmg">
             <svg class="btn--applepill-logo" aria-hidden="true"><use href="#apple-mark"/></svg>
             <span>Download for macOS</span>
           </a>
-          <a class="btn--darkpill free__source" href="404.html" aria-label="View the source" data-morph-glyph="arrow-up-right">
+          <a class="btn--darkpill free__source" href="https://github.com/soumyachk101/Swarm-Code" target="_blank" rel="noopener" aria-label="View the source on GitHub" data-morph-glyph="arrow-up-right">
             <span>View source on GitHub</span>
           </a>
-          <p class="free__foot">Disk image, drag to Applications. The source is on <a href="https://github.com/soumyachk101/Swarm-Code" target="_blank" rel="noopener">GitHub</a> under the <a href="https://github.com/soumyachk101/Swarm-Code/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>.</p>
+          <p class="free__foot">Disk image (.dmg), drag to Applications. Releases hosted on <a href="https://github.com/soumyachk101/Swarm-Code-Release/releases" target="_blank" rel="noopener">Swarm-Code-Release</a> under the <a href="https://github.com/soumyachk101/Swarm-Code/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>.</p>
+        </div>
+
+        <!-- Windows Pane -->
+        <div class="free platform-pane reveal" id="pane-windows" role="tabpanel" aria-labelledby="tab-windows" hidden style="display: none;">
+          <div class="free__app">
+            <img src="assets/brand/swarmcode-icon-96.png" alt="" width="34" height="34" loading="lazy" decoding="async">
+            <span>Swarm Code for Windows<small>Version 1.0.0 · 64-bit (x64)</small></span>
+          </div>
+          <div class="free__price">Free<small>MIT</small></div>
+          <ul class="free__lines">
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span>Windows 10 / 11 (64-bit x64 architecture)</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span>At least one provider installed, e.g. <code>codex</code>, <code>claude</code>, or API key</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span>Git for Windows installed in PATH</span></li>
+          </ul>
+          <a class="btn--applepill" data-download-link="windows" href="https://github.com/soumyachk101/SwarmCode-Dessktop-Release/releases/download/v1.0.0/Swarm-Code-1.0.0-x64.exe">
+            <svg class="btn--applepill-logo" aria-hidden="true"><use href="#windows-mark"/></svg>
+            <span>Download for Windows (x64 .exe)</span>
+          </a>
+          <a class="btn--darkpill free__source" href="https://github.com/soumyachk101/SwarmCode-Dessktop-Release/releases/tag/v1.0.0" target="_blank" rel="noopener" aria-label="View release on GitHub" data-morph-glyph="arrow-up-right">
+            <span>View Release on GitHub</span>
+          </a>
+          <p class="free__foot">Standalone Windows executable installer. Auto-updates supported via <a href="https://github.com/soumyachk101/SwarmCode-Dessktop-Release" target="_blank" rel="noopener">SwarmCode-Dessktop-Release</a> under the <a href="https://github.com/soumyachk101/Swarm-Code/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>.</p>
+        </div>
+
+        <!-- Linux Pane -->
+        <div class="free platform-pane reveal" id="pane-linux" role="tabpanel" aria-labelledby="tab-linux" hidden style="display: none;">
+          <div class="free__app">
+            <img src="assets/brand/swarmcode-icon-96.png" alt="" width="34" height="34" loading="lazy" decoding="async">
+            <span>Swarm Code for Linux<small>Version 1.0.0 · AppImage &amp; .deb</small></span>
+          </div>
+          <div class="free__price">Free<small>MIT</small></div>
+          <ul class="free__lines">
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span>Ubuntu, Debian, Fedora, Arch, or any modern x86_64 Linux distribution</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span>At least one provider CLI installed and signed in</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span>Git, plus <code>gh</code> or <code>glab</code> for forge integration</span></li>
+          </ul>
+          <div class="linux-downloads">
+            <a class="btn--applepill" data-download-link="linux-appimage" href="https://github.com/soumyachk101/SwarmCode-Dessktop-Release/releases/download/v1.0.0/Swarm-Code-1.0.0-x86_64.AppImage">
+              <svg class="btn--applepill-logo" aria-hidden="true"><use href="#linux-mark"/></svg>
+              <span>Download AppImage (Universal Linux)</span>
+            </a>
+            <a class="btn--darkpill" data-download-link="linux-deb" href="https://github.com/soumyachk101/SwarmCode-Dessktop-Release/releases/download/v1.0.0/Swarm-Code-1.0.0-amd64.deb" data-morph-glyph="arrow-down">
+              <svg class="btn--applepill-logo" aria-hidden="true" style="width:16px;height:16px;fill:currentColor;"><use href="#linux-mark"/></svg>
+              <span>Download .deb (Debian / Ubuntu)</span>
+            </a>
+          </div>
+          <a class="btn--darkpill free__source" href="https://github.com/soumyachk101/SwarmCode-Dessktop-Release/releases/tag/v1.0.0" target="_blank" rel="noopener" aria-label="View release on GitHub" data-morph-glyph="arrow-up-right">
+            <span>View Release on GitHub</span>
+          </a>
+          <p class="free__foot">Make the AppImage executable (<code>chmod +x</code>) and run. Releases on <a href="https://github.com/soumyachk101/SwarmCode-Dessktop-Release" target="_blank" rel="noopener">SwarmCode-Dessktop-Release</a> under the <a href="https://github.com/soumyachk101/Swarm-Code/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>.</p>
         </div>
       </div>
     </section>
@@ -577,7 +668,7 @@
               <span class="faq__question-icon"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></span>
             </button>
             <div class="faq__answer"><div class="faq__answer-inner">
-              <p class="faq__answer-content">Swarm Code is the coding app by Soumya Chakraborty: a native macOS app that drives the coding agents you already have installed. It gives Codex, Claude, Cursor, OpenCode, Grok, Antigravity, Copilot, Command Code, Pi, DeepSeek, Meta and Z.ai one shared window with projects, threads, streaming replies, approvals, diffs, git and a terminal.</p>
+              <p class="faq__answer-content">Swarm Code is the coding app by Soumya Chakraborty: a native desktop app that drives the coding agents you already have installed. It gives Codex, Claude, Cursor, OpenCode, Grok, Antigravity, Copilot, Command Code, Pi, DeepSeek, Meta and Z.ai one shared window with projects, threads, streaming replies, approvals, diffs, git and a terminal.</p>
             </div></div>
           </div>
 
@@ -597,7 +688,7 @@
               <span class="faq__question-icon"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></span>
             </button>
             <div class="faq__answer"><div class="faq__answer-inner">
-              <p class="faq__answer-content">Yes, all of it. The app lives on <a href="https://github.com/soumyachk101/Swarm-Code" target="_blank" rel="noopener">GitHub</a>, written in Swift and SwiftUI, with every release and its notes on the <a href="https://github.com/soumyachk101/Swarm-Code-Release/releases" target="_blank" rel="noopener">releases page</a>. Read it, build it in Xcode, or contribute.</p>
+              <p class="faq__answer-content">Yes, all of it. The app lives on <a href="https://github.com/soumyachk101/Swarm-Code" target="_blank" rel="noopener">GitHub</a>, with macOS releases on <a href="https://github.com/soumyachk101/Swarm-Code-Release/releases" target="_blank" rel="noopener">Swarm-Code-Release</a> and Windows &amp; Linux releases on <a href="https://github.com/soumyachk101/SwarmCode-Dessktop-Release/releases" target="_blank" rel="noopener">SwarmCode-Dessktop-Release</a>. Read it, build it, or contribute.</p>
             </div></div>
           </div>
 
@@ -607,17 +698,17 @@
               <span class="faq__question-icon"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></span>
             </button>
             <div class="faq__answer"><div class="faq__answer-inner">
-              <p class="faq__answer-content">Not for Codex, Claude, Cursor, OpenCode, Grok, Antigravity, Copilot, Command Code or Pi: sign in once in your terminal, for example <code>codex login</code>, <code>claude auth login</code>, <code>cmd login</code> or <code>pi</code> then <code>/login</code>, and Swarm Code uses that session and your subscription. DeepSeek, Meta and Z.ai talk to their APIs directly, so those three take a key, stored in your Keychain.</p>
+              <p class="faq__answer-content">Not for Codex, Claude, Cursor, OpenCode, Grok, Antigravity, Copilot, Command Code or Pi: sign in once in your terminal, for example <code>codex login</code>, <code>claude auth login</code>, <code>cmd login</code> or <code>pi</code> then <code>/login</code>, and Swarm Code uses that session and your subscription. DeepSeek, Meta and Z.ai talk to their APIs directly, so those three take a key, stored securely on your machine.</p>
             </div></div>
           </div>
 
           <div class="faq__item">
             <button class="faq__question" aria-expanded="false">
-              <span>Which Mac do I need?</span>
+              <span>Which operating systems and hardware are supported?</span>
               <span class="faq__question-icon"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></span>
             </button>
             <div class="faq__answer"><div class="faq__answer-inner">
-              <p class="faq__answer-content">A Mac with Apple silicon running macOS 26 or later. The app is built on Liquid Glass and ships as an Apple silicon binary only.</p>
+              <p class="faq__answer-content">Swarm Code supports macOS (Apple silicon, macOS 26 or later), Windows 10 &amp; 11 (64-bit x64), and modern Linux distributions (via standalone x86_64 AppImage and Debian/Ubuntu .deb packages). All platforms share the full Hydra parallel agent workflow and terminal integration.</p>
             </div></div>
           </div>
 
@@ -674,14 +765,14 @@
         <div class="outro__icon-wrap reveal">
           <img class="outro__icon" src="assets/brand/swarmcode-icon-256.webp" alt="" width="96" height="96" loading="lazy" decoding="async">
         </div>
-        <h2 class="outro__title reveal">Ready to give your agents a real Mac app?</h2>
-        <p class="outro__subtitle reveal">Ten providers, one window, a diff for every turn and a terminal per thread. Free, open source, native.</p>
+        <h2 class="outro__title reveal">Ready to give your agents a real coding app?</h2>
+        <p class="outro__subtitle reveal">Twelve providers, one window, a diff for every turn and a terminal per thread. Free, open source, native.</p>
         <div class="hero__actions reveal">
-          <a class="btn--applepill" data-download-link href="https://github.com/soumyachk101/Swarm-Code-Release/releases/latest/download/Swarm-Code.dmg">
+          <a class="btn--applepill" id="outro-download-btn" data-download-link href="https://github.com/soumyachk101/Swarm-Code-Release/releases/latest/download/Swarm-Code.dmg">
             <svg class="btn--applepill-logo" aria-hidden="true"><use href="#apple-mark"/></svg>
-            <span>Download for macOS</span>
+            <span id="outro-download-text">Download for macOS</span>
           </a>
-          <a class="btn--darkpill" href="404.html" data-morph-glyph="arrow-up-right">
+          <a class="btn--darkpill" href="https://github.com/soumyachk101/Swarm-Code" target="_blank" rel="noopener" data-morph-glyph="arrow-up-right">
             <span>View source on GitHub</span>
           </a>
         </div>
@@ -701,10 +792,10 @@
           <span>Swarm Code</span>
         </div>
         <p class="footer__tagline">The coding app by Soumya Chakraborty.</p>
-        <p class="footer__desc">A native macOS app for your coding agents. Codex, Claude, Cursor, OpenCode, Grok, Antigravity, Copilot, Command Code, Pi, DeepSeek, Meta and Z.ai, in one Liquid Glass window on Apple silicon.</p>
-        <a class="footer__cta" data-download-link href="https://github.com/soumyachk101/Swarm-Code-Release/releases/latest/download/Swarm-Code.dmg">
+        <p class="footer__desc">A native app for your coding agents. Codex, Claude, Cursor, OpenCode, Grok, Antigravity, Copilot, Command Code, Pi, DeepSeek, Meta and Z.ai, in one Liquid Glass window on macOS, Windows, and Linux.</p>
+        <a class="footer__cta" id="footer-download-btn" data-download-link href="https://github.com/soumyachk101/Swarm-Code-Release/releases/latest/download/Swarm-Code.dmg">
           <svg aria-hidden="true"><use href="#apple-mark"/></svg>
-          <span>Download for macOS</span>
+          <span id="footer-download-text">Download for macOS</span>
         </a>
         <p class="footer__copyright">&copy; <span data-current-year>2026</span> Swarm Code — All rights reserved</p>
         <p class="footer__byline">Built with 💙 by <a href="https://github.com/soumyachk101/Swarm-Code" target="_blank" rel="noopener">Soumya Chakraborty</a></p>
@@ -733,7 +824,8 @@
       <nav class="footer__col" aria-label="Open source">
         <p class="footer__head">Open source</p>
         <a href="https://github.com/soumyachk101/Swarm-Code" target="_blank" rel="noopener">Source code</a>
-        <a href="https://github.com/soumyachk101/Swarm-Code-Release/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/soumyachk101/Swarm-Code-Release/releases" target="_blank" rel="noopener">macOS Releases</a>
+        <a href="https://github.com/soumyachk101/SwarmCode-Dessktop-Release/releases" target="_blank" rel="noopener">Windows &amp; Linux Releases</a>
       </nav>
       <nav class="footer__col" aria-label="Connect">
         <p class="footer__head">Connect</p>
