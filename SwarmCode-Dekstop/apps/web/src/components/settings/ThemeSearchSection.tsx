@@ -392,14 +392,16 @@ export function ThemeSearchSection({
                   <div className="mt-auto flex items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-2">
                       {extension.sourceUrl ? (
-                        <Button
-                          aria-label={`View source for ${extension.name}`}
-                          render={<a href={extension.sourceUrl} rel="noreferrer" target="_blank" />}
-                          size="icon-micro"
-                          variant="ghost-muted"
-                        >
-                          <SourceLinkIcon url={extension.sourceUrl} />
-                        </Button>
+                        <span className="text-muted-foreground">
+                          <Button
+                            aria-label={`View source for ${extension.name}`}
+                            render={<a href={extension.sourceUrl} rel="noreferrer" target="_blank" />}
+                            size="icon-micro"
+                            variant="ghost-muted"
+                          >
+                            <SourceLinkIcon url={extension.sourceUrl} />
+                          </Button>
+                        </span>
                       ) : null}
                     </div>
                     <Button

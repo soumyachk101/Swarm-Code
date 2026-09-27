@@ -46,23 +46,7 @@ interface CustomMCPServerDialogProps {
 // Validation (mirrors MCPCustomError + MCPCustomError.validate)
 // ---------------------------------------------------------------------------
 
-const VARIABLE_KEY_PATTERN = /^[a-zA-Z_][a-zA-Z0-9_.\-]*$/;
-
-function makeServerId(name: string): string {
-  let slug = "";
-  let lastWasDash = true;
-  for (const ch of name.toLowerCase()) {
-    if (/[a-z0-9]/.test(ch)) {
-      slug += ch;
-      lastWasDash = false;
-    } else if (!lastWasDash) {
-      slug += "-";
-      lastWasDash = true;
-    }
-  }
-  if (slug.endsWith("-")) slug = slug.slice(0, -1);
-  return "custom-" + (slug.length === 0 ? "server" : slug);
-}
+const VARIABLE_KEY_PATTERN = /^[a-zA-Z_][a-zA-Z0-9_.-]*$/;
 
 function validateUrl(url: string): boolean {
   const trimmed = url.trim();
@@ -110,7 +94,7 @@ function validateDraft(draft: CustomMCPServerDraft): string | null {
 }
 
 // ---------------------------------------------------------------------------
-// Helpers
+// Sub-components
 // ---------------------------------------------------------------------------
 
 let rowIdCounter = 0;
@@ -123,13 +107,9 @@ function createEmptyVariable(): VariableRow {
   return { id: nextRowId(), key: "", value: "", isSecret: false };
 }
 
-// ---------------------------------------------------------------------------
-// Sub-components
-// ---------------------------------------------------------------------------
-
 function SectionLabel({ children, className, htmlFor }: { children: ReactNode; className?: string; htmlFor?: string }) {
   return (
-    <Label htmlFor={htmlFor} className={cn("text-xs font-medium text-foreground", className)}>
+    <Label htmlFor={htmlFor} className={className}>
       {children}
     </Label>
   );
@@ -137,8 +117,8 @@ function SectionLabel({ children, className, htmlFor }: { children: ReactNode; c
 
 function ValidationAlert({ message }: { message: string }) {
   return (
-    <Alert variant="error" className="rounded-lg">
-      <AlertDescription className="text-2xs">{message}</AlertDescription>
+    <Alert variant="error">
+      <AlertDescription><div className="text-2xs">{message}</div></AlertDescription>
     </Alert>
   );
 }
@@ -186,7 +166,7 @@ function VariableRow({
         aria-label="Variable value"
       />
       <div className="flex items-center gap-1.5">
-        <Label className="text-2xs text-muted-foreground shrink-0" htmlFor={`secret-${row.id}`}>
+        <Label className="shrink-0" htmlFor={`secret-${row.id}`}>
           Secret
         </Label>
         <Switch
@@ -197,16 +177,17 @@ function VariableRow({
           aria-label="Mark as secret"
         />
       </div>
-      <Button
-        type="button"
-        size="icon-micro"
-        variant="ghost-muted"
-        onClick={() => onRemove(row.id)}
-        aria-label={`Remove ${row.key || "variable"}`}
-        className="text-destructive/80 hover:text-destructive"
-      >
-        <Trash2Icon className="size-3" />
-      </Button>
+      <div className="text-destructive/80 hover:text-destructive">
+        <Button
+          type="button"
+          size="icon-micro"
+          variant="ghost-muted"
+          onClick={() => onRemove(row.id)}
+          aria-label={`Remove ${row.key || "variable"}`}
+        >
+          <Trash2Icon className="size-3" />
+        </Button>
+      </div>
     </div>
   );
 }
@@ -348,45 +329,40 @@ export default function CustomMCPServerDialog({
             {/* Transport type */}
             <div className="grid gap-2">
               <SectionLabel>Transport</SectionLabel>
-              <RadioGroup
-                value={transport}
-                onValueChange={(val) => setTransport(val as TransportKind)}
-                className="grid grid-cols-2 gap-2"
-                aria-labelledby="transport-label"
-              >
-                <Radio
-                  value="stdio"
-                  className={cn(
-                    "flex cursor-pointer items-center gap-2.5 rounded-lg border border-input bg-background px-3 py-2.5 text-left text-sm text-muted-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-checked:border-primary data-checked:bg-primary/5 data-checked:text-foreground",
-                  )}
+              <div className="grid grid-cols-2 gap-2">
+                <RadioGroup
+                  value={transport}
+                  onValueChange={(val) => setTransport(val as TransportKind)}
+                  aria-labelledby="transport-label"
                 >
-                  <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
-                    <Terminal className="size-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-sm font-medium text-foreground">Stdio</div>
-                    <div className="text-2xs text-muted-foreground">
-                      Runs a local command
+                  <Radio value="stdio">
+                    <div className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-input bg-background px-3 py-2.5 text-left text-sm text-muted-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-checked:border-primary data-checked:bg-primary/5 data-checked:text-foreground">
+                      <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
+                        <Terminal className="size-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium text-foreground">Stdio</div>
+                        <div className="text-2xs text-muted-foreground">
+                          Runs a local command
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </Radio>
-                <Radio
-                  value="http"
-                  className={cn(
-                    "flex cursor-pointer items-center gap-2.5 rounded-lg border border-input bg-background px-3 py-2.5 text-left text-sm text-muted-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-checked:border-primary data-checked:bg-primary/5 data-checked:text-foreground",
-                  )}
-                >
-                  <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
-                    <Globe className="size-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-sm font-medium text-foreground">HTTP</div>
-                    <div className="text-2xs text-muted-foreground">
-                      Remote server URL
+                  </Radio>
+                  <Radio value="http">
+                    <div className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-input bg-background px-3 py-2.5 text-left text-sm text-muted-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-checked:border-primary data-checked:bg-primary/5 data-checked:text-foreground">
+                      <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
+                        <Globe className="size-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium text-foreground">HTTP</div>
+                        <div className="text-2xs text-muted-foreground">
+                          Remote server URL
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </Radio>
-              </RadioGroup>
+                  </Radio>
+                </RadioGroup>
+              </div>
             </div>
 
             <Separator />
@@ -401,7 +377,8 @@ export default function CustomMCPServerDialog({
                     placeholder="npx"
                     value={command}
                     onChange={(e) => setCommand(e.target.value)}
-                    className="h-8 font-mono text-sm"
+                    className="h-8"
+                    font="mono"
                     aria-invalid={showError && command.trim().length === 0}
                   />
                 </div>
@@ -412,8 +389,9 @@ export default function CustomMCPServerDialog({
                     placeholder="-y @modelcontextprotocol/server-filesystem /path"
                     value={argsText}
                     onChange={(e) => setArgsText(e.target.value)}
-                    className="min-h-16 font-mono text-sm"
+                    className="min-h-16"
                     size="sm"
+                    font="mono"
                   />
                   <span className="text-2xs text-muted-foreground">
                     One argument per line or space-separated.
@@ -428,7 +406,8 @@ export default function CustomMCPServerDialog({
                   placeholder="https://mcp.example.com/sse"
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
-                  className="h-8 font-mono text-sm"
+                  className="h-8"
+                  font="mono"
                   aria-invalid={showError && !validateUrl(url)}
                 />
               </div>
@@ -447,7 +426,6 @@ export default function CustomMCPServerDialog({
                   size="xs"
                   variant="outline"
                   onClick={addVariable}
-                  className="gap-1"
                 >
                   <PlusIcon className="size-3" />
                   Add {isStdio ? "variable" : "header"}

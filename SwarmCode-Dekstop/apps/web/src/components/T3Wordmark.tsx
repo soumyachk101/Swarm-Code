@@ -6,7 +6,9 @@ export function T3Wordmark(props: SVGProps<SVGSVGElement>) {
   const clipId = `swarm-clip-${id}`;
 
   return (
-    <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" {...props}>
+    <span className={props.className} aria-hidden={props["aria-hidden"]}>
+      {/* eslint-disable shadcn/no-raw-colors -- intentional brand colors in SVG logo */}
+      <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id={gradientId} x1="24" y1="12" x2="24" y2="43" gradientUnits="userSpaceOnUse">
           <stop stopColor="#ffd257" />
@@ -31,5 +33,6 @@ export function T3Wordmark(props: SVGProps<SVGSVGElement>) {
         </g>
       </g>
     </svg>
+    </span>
   );
 }

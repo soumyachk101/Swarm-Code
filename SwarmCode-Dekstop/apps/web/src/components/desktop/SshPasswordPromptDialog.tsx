@@ -165,7 +165,8 @@ function ActiveSshPasswordPrompt({
             is never saved or sent anywhere else.
           </DialogDescription>
         </DialogHeader>
-        <DialogPanel className="space-y-3" scrollFade={false}>
+        <DialogPanel scrollFade={false}>
+          <div className="space-y-3">
           <form
             className="space-y-3"
             id={formId}
@@ -208,6 +209,7 @@ function ActiveSshPasswordPrompt({
               </p>
             )}
           </form>
+          </div>
         </DialogPanel>
         <DialogFooter>
           <Button disabled={isResponding} type="button" variant="outline" onClick={cancelPrompt}>
