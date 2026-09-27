@@ -853,7 +853,7 @@ export const OrchestrationThread = Schema.Struct({
   activities: Schema.Array(OrchestrationThreadActivity),
   checkpoints: Schema.Array(OrchestrationCheckpointSummary),
   session: Schema.NullOr(OrchestrationSession),
-  hydraParentThreadId: Schema.optional(ThreadId),
+  hydraParentThreadId: Schema.optional(Schema.NullOr(ThreadId)),
 });
 export type OrchestrationThread = typeof OrchestrationThread.Type;
 
@@ -1132,7 +1132,7 @@ const ThreadCreateCommand = Schema.Struct({
   worktreePath: Schema.NullOr(TrimmedNonEmptyString),
   createdAt: IsoDateTime,
   historyImport: Schema.optional(Schema.Literal(true)),
-  hydraParentThreadId: Schema.optional(ThreadId),
+  hydraParentThreadId: Schema.optional(Schema.NullOr(ThreadId)),
 });
 
 const ThreadDeleteCommand = Schema.Struct({
@@ -1776,7 +1776,7 @@ export const ThreadCreatedPayload = Schema.Struct({
   worktreePath: Schema.NullOr(TrimmedNonEmptyString),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
-  hydraParentThreadId: Schema.optional(ThreadId),
+  hydraParentThreadId: Schema.optional(Schema.NullOr(ThreadId)),
 });
 
 export const ThreadDeletedPayload = Schema.Struct({

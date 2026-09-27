@@ -105,6 +105,7 @@ describe("orchestration projector", () => {
         activities: [],
         checkpoints: [],
         session: null,
+        hydraParentThreadId: null,
       },
     ]);
   });
@@ -163,7 +164,7 @@ describe("orchestration projector", () => {
       );
       const linkedPullRequest = {
         projectId: "project-1",
-        repository: "soumyachk101/Swarm-Code",
+        repository: "soumyachk101/swarm-code",
         number: 42,
         url: "https://github.com/soumyachk101/Swarm-Code/pull/42",
       };
