@@ -2,6 +2,25 @@
   "generated_at": "2026-09-27T13:46:00.000000+00:00",
   "releases": [
     {
+      "version": "1.0.3",
+      "date": "2026-09-27",
+      "platform": "windows",
+      "summary": "Swarm Code Desktop 1.0.3 fixes multiple MCP dialog UI rendering issues on Windows and Linux — section labels, radio card selection feedback, monospace input fonts, and trash button hover colors are all restored to working order.",
+      "sections": [
+        {
+          "title": "Bug fixes",
+          "items": [
+            "MCP Section Labels: Restored default text styling (text-xs font-medium text-foreground) on all form section labels that were rendering unstyled after a UI component refactor.",
+            "MCP Radio Card Selection: Fixed transport type selection visual feedback — data-checked Tailwind classes were applied to an inner div instead of the Radio element, making the selected state invisible.",
+            "MCP Input Font: Replaced non-standard font='mono' React prop (silently ignored) with proper font-mono CSS class on command, arguments, and URL input fields.",
+            "MCP Trash Button Hover: Moved destructive color classes onto the Button element itself for correct CSS specificity and reliable hover feedback on variable delete buttons.",
+            "Accessibility: Restored aria-labelledby wiring between Transport section label and RadioGroup for screen reader compatibility."
+          ]
+        }
+      ],
+      "thanks": []
+    },
+    {
       "version": "1.8.11",
       "date": "2026-09-27",
       "platform": "mac",
