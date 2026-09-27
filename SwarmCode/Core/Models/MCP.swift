@@ -149,24 +149,6 @@ extension MCPCatalogEntry {
         return out
     }
 
-    func resolve(values: [String: String]) -> MCPResolvedServer {
-        func fill(_ text: String) -> String { self.fill(text, values: values) }
-        var server = MCPResolvedServer(id: id, name: name)
-        switch transport {
-        case .stdio(let command, let args):
-            server.command = command
-            server.args = args.map(fill)
-            // An optional field left empty drops its variable rather than passing "".
-            server.env = env.mapValues(fill).filter { !$0.value.isEmpty }
-        case .http(let url, let headers):
-            server.url = fill(url)
-            server.headers = headers.mapValues(fill).filter { !$0.value.isEmpty }
-        case .oauth(let url):
-            server.url = MCPProxy.url(for: id)
-            server.oauthUpstream = fill(url)
-        }
-        return server
-    }
 }
 
 /// One tool a connected server announced.
@@ -229,27 +211,6 @@ enum MCPConnectionState: Sendable, Hashable {
     }
 
     var isConnecting: Bool { self == .connecting }
-}
-
-/// Where the config files providers read at launch are written. Each holds every enabled
-/// server in that provider's own format; a missing or empty file means no servers.
-enum MCPPaths {
-    static let directory: URL = {
-        let url = Storage.root.appendingPathComponent("mcp", isDirectory: true)
-        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        return url
-    }()
-
-    /// Kept for the Keychain-free settings: `[MCPConnection]` as JSON.
-    static let connectionsURL = Storage.root.appendingPathComponent("mcp.json")
-    /// The user's own servers: `[MCPCustomServer]` as JSON (secret values never land here).
-    static let customsURL = Storage.root.appendingPathComponent("custom-mcp.json")
-    /// `{"mcpServers": {...}}` for `claude --mcp-config`.
-    static let claudeConfigURL = directory.appendingPathComponent("claude.json")
-    /// `{"mcp_servers": {...}}` for Codex's app-server `config` overrides.
-    static let codexConfigURL = directory.appendingPathComponent("codex.json")
-    /// `{"mcpServers": {...}}` for `copilot --additional-mcp-config`.
-    static let copilotConfigURL = directory.appendingPathComponent("copilot.json")
 }
 
 extension Color {

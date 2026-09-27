@@ -1,8 +1,10 @@
 import Foundation
 import Network
+import OSLog
 import Synchronization
 
 final class MCPProxy: @unchecked Sendable {
+    private static let log = Logger(subsystem: "iordv.swarmcode", category: "mcp-proxy")
     static let shared = MCPProxy()
 
     /// The proxy's port, kept in the library so the provider configs written on one launch
@@ -16,7 +18,7 @@ final class MCPProxy: @unchecked Sendable {
 
     private static func loadPort() -> UInt16 {
         if let text = try? String(contentsOf: portFile, encoding: .utf8),
-           let saved = UInt16(text.trimmingCharacters(in: .whitespacesAndNewlines)), saved != 0 {
+           let saved = UInt16(text.trimmed), saved != 0 {
             return saved
         }
         let picked = pickFreePort()
@@ -50,43 +52,44 @@ final class MCPProxy: @unchecked Sendable {
     private static let bodyLimit = 32 * 1_024 * 1_024
     private static let divider = Data("\r\n\r\n".utf8)
 
-    private let lock = NSLock()
     private let queue = DispatchQueue(label: "MCPProxy")
-    private var routes: [String: Route] = [:]
-    private var listener: NWListener?
-    private var connections: [ObjectIdentifier: NWConnection] = [:]
-    private var running = false
+
+    private struct State {
+        var routes: [String: Route] = [:]
+        var listener: NWListener?
+        var connections: [ObjectIdentifier: NWConnection] = [:]
+        var running = false
+    }
+
+    private let state = Mutex(State())
 
     private init() {}
 
     func register(serverID: String, upstream: String, headers: [String: String], usesOAuth: Bool) {
-        lock.lock()
-        routes[serverID] = Route(upstream: upstream, headers: headers, usesOAuth: usesOAuth)
-        lock.unlock()
+        state.withLock {
+            $0.routes[serverID] = Route(upstream: upstream, headers: headers, usesOAuth: usesOAuth)
+        }
     }
 
     func unregister(serverID: String) {
-        lock.lock()
-        _ = routes.removeValue(forKey: serverID)
-        lock.unlock()
+        state.withLock { _ = $0.routes.removeValue(forKey: serverID) }
     }
 
     func replaceAll(_ routes: [(serverID: String, upstream: String, headers: [String: String], usesOAuth: Bool)]) {
-        lock.lock()
-        self.routes = Dictionary(uniqueKeysWithValues: routes.map { entry in
-            (entry.serverID, Route(upstream: entry.upstream, headers: entry.headers, usesOAuth: entry.usesOAuth))
-        })
-        lock.unlock()
+        state.withLock {
+            $0.routes = Dictionary(uniqueKeysWithValues: routes.map { entry in
+                (entry.serverID, Route(upstream: entry.upstream, headers: entry.headers, usesOAuth: entry.usesOAuth))
+            })
+        }
     }
 
     func start() {
-        lock.lock()
-        if running {
-            lock.unlock()
-            return
+        let alreadyRunning = state.withLock { state -> Bool in
+            if state.running { return true }
+            state.running = true
+            return false
         }
-        running = true
-        lock.unlock()
+        if alreadyRunning { return }
         listen(on: Self.port, canRepick: true)
     }
 
@@ -102,32 +105,26 @@ final class MCPProxy: @unchecked Sendable {
         parameters.allowLocalEndpointReuse = true
         parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: endpointPort)
         guard let listener = try? NWListener(using: parameters) else {
-            print("MCPProxy: could not listen on \(port)")
-            lock.lock()
-            running = false
-            lock.unlock()
+            Self.log.error("could not listen on \(port)")
+            state.withLock { $0.running = false }
             return
         }
-        lock.lock()
-        self.listener = listener
-        lock.unlock()
-        listener.stateUpdateHandler = { [weak self] state in
-            switch state {
+        state.withLock { $0.listener = listener }
+        listener.stateUpdateHandler = { [weak self] newState in
+            switch newState {
             case .ready:
-                print("MCPProxy: listening on \(port)")
+                Self.log.info("listening on \(port)")
             case .failed(let error):
-                print("MCPProxy: listener on \(port) failed: \(error)")
+                Self.log.error("listener on \(port) failed: \(error)")
                 guard let self else { return }
                 listener.cancel()
-                self.lock.lock()
-                if self.listener === listener { self.listener = nil }
-                self.lock.unlock()
+                self.state.withLock { state in
+                    if state.listener === listener { state.listener = nil }
+                }
                 if canRepick {
                     self.listen(on: Self.repickPort(), canRepick: false)
                 } else {
-                    self.lock.lock()
-                    self.running = false
-                    self.lock.unlock()
+                    self.state.withLock { $0.running = false }
                 }
             default:
                 break
@@ -140,13 +137,14 @@ final class MCPProxy: @unchecked Sendable {
     }
 
     func stop() {
-        lock.lock()
-        let listener = self.listener
-        let open = Array(connections.values)
-        self.listener = nil
-        connections.removeAll()
-        running = false
-        lock.unlock()
+        let (listener, open) = state.withLock { state -> (NWListener?, [NWConnection]) in
+            let listener = state.listener
+            let open = Array(state.connections.values)
+            state.listener = nil
+            state.connections.removeAll()
+            state.running = false
+            return (listener, open)
+        }
         listener?.cancel()
         for connection in open {
             connection.cancel()
@@ -175,17 +173,13 @@ final class MCPProxy: @unchecked Sendable {
     }
 
     private func accept(_ connection: NWConnection) {
-        lock.lock()
-        connections[ObjectIdentifier(connection)] = connection
-        lock.unlock()
+        state.withLock { $0.connections[ObjectIdentifier(connection)] = connection }
         connection.start(queue: queue)
         readHead(connection, Data())
     }
 
     private func forget(_ connection: NWConnection) {
-        lock.lock()
-        _ = connections.removeValue(forKey: ObjectIdentifier(connection))
-        lock.unlock()
+        state.withLock { _ = $0.connections.removeValue(forKey: ObjectIdentifier(connection)) }
     }
 
     private func readHead(_ connection: NWConnection, _ prefix: Data) {
@@ -294,9 +288,7 @@ final class MCPProxy: @unchecked Sendable {
             respond(connection: connection, status: 502, body: Self.jsonError("unknown server"))
             return
         }
-        lock.lock()
-        let route = routes[serverID]
-        lock.unlock()
+        let route = state.withLock { $0.routes[serverID] }
         guard let route else {
             respond(connection: connection, status: 502, body: Self.jsonError("unknown server"))
             return
@@ -310,7 +302,7 @@ final class MCPProxy: @unchecked Sendable {
             do {
                 try await self.sendUpstream(box: box, serverID: serverID, route: route, method: method, clientHeaders: clientHeaders, body: body)
             } catch {
-                print("MCPProxy: request to '\(serverID)' failed: \(error.localizedDescription)")
+                Self.log.error("request to '\(serverID)' failed: \(error.localizedDescription)")
                 self.respond(connection: box.connection, status: 502, body: Self.jsonError("upstream request failed"))
             }
         }
@@ -384,11 +376,16 @@ final class MCPProxy: @unchecked Sendable {
             headers.append(("Connection", "close"))
             await send(connection, Data(Self.statusHead(status: response.statusCode, headers: headers).utf8))
             do {
+                var buffer = Data()
                 for try await byte in stream {
-                    var frame = Data("1\r\n".utf8)
-                    frame.append(byte)
-                    frame.append(Data("\r\n".utf8))
-                    await send(connection, frame)
+                    buffer.append(byte)
+                    if byte == UInt8(ascii: "\n") {
+                        await send(connection, Self.chunk(buffer))
+                        buffer.removeAll(keepingCapacity: true)
+                    }
+                }
+                if !buffer.isEmpty {
+                    await send(connection, Self.chunk(buffer))
                 }
             } catch {
             }
@@ -397,6 +394,9 @@ final class MCPProxy: @unchecked Sendable {
             forget(connection)
         } else {
             var payload = Data()
+            if response.expectedContentLength > 0 {
+                payload.reserveCapacity(Int(response.expectedContentLength))
+            }
             for try await byte in stream {
                 payload.append(byte)
             }
@@ -408,6 +408,13 @@ final class MCPProxy: @unchecked Sendable {
             connection.cancel()
             forget(connection)
         }
+    }
+
+    private static func chunk(_ payload: Data) -> Data {
+        var frame = Data((String(payload.count, radix: 16) + "\r\n").utf8)
+        frame.append(payload)
+        frame.append(Data("\r\n".utf8))
+        return frame
     }
 
     private func send(_ connection: NWConnection, _ data: Data) async {

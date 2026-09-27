@@ -40,6 +40,7 @@ final class StdioProcess: @unchecked Sendable {
     }
 
     var isRunning: Bool { process.isRunning }
+    var processIdentifier: Int32 { process.processIdentifier }
 
     /// The last few kilobytes written to stderr, used when a provider fails.
     var errorTail: String {

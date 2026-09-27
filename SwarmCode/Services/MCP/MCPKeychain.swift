@@ -1,6 +1,4 @@
 import Foundation
-import LocalAuthentication
-import Security
 
 /// Stores MCP secret field values in the macOS Keychain so they never sit
 /// in plaintext. `mcp.json` keeps only the non-secret values.
@@ -11,62 +9,17 @@ enum MCPKeychain {
 
     static func value(server: String, field: String) -> String? {
         guard !CaptureRun.isEnabled else { return nil }
-        SecKeychainSetUserInteractionAllowed(false)
-        let context = LAContext()
-        context.interactionNotAllowed = true
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: AppInfo.name,
-            kSecAttrAccount as String: account(server: server, field: field),
-            kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitOne,
-            kSecUseAuthenticationContext as String: context,
-            kSecUseAuthenticationUI as String: kSecUseAuthenticationUIFail,
-        ]
-        var item: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
-              let data = item as? Data,
-              let value = String(data: data, encoding: .utf8),
-              !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
-        return value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return APIKeychain.read(account(server: server, field: field))
     }
 
     /// Stores the value, or removes it for an empty one.
     @discardableResult
     static func set(_ value: String, server: String, field: String) -> Bool {
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty {
-            delete(server: server, field: field)
-            return true
-        }
-        let data = Data(trimmed.utf8)
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: AppInfo.name,
-            kSecAttrAccount as String: account(server: server, field: field),
-        ]
-        let updated = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
-        if updated == errSecSuccess { return true }
-        guard updated == errSecItemNotFound else { return false }
-        var access: SecAccess?
-        SecAccessCreate(AppInfo.name as CFString, [] as CFArray, &access)
-        var attributes = query.merging([
-            kSecValueData as String: data,
-            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlocked,
-        ]) { _, new in new }
-        if let access {
-            attributes[kSecAttrAccess as String] = access
-        }
-        return SecItemAdd(attributes as CFDictionary, nil) == errSecSuccess
+        APIKeychain.set(value, account: account(server: server, field: field))
     }
 
     static func delete(server: String, field: String) {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: AppInfo.name,
-            kSecAttrAccount as String: account(server: server, field: field),
-        ]
-        SecItemDelete(query as CFDictionary)
+        APIKeychain.delete(account(server: server, field: field))
     }
 
     /// Forgets every secret the entry declares. The entry, not its id: a custom server

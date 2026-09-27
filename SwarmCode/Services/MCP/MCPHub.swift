@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 enum MCPHubError: LocalizedError, Sendable {
     case unknownTool(String)
@@ -22,7 +23,7 @@ actor MCPHub {
     /// running until the Mac restarts.
     private static let liveProcesses = MCPLiveProcesses()
 
-    nonisolated static func track(_ process: Process) { liveProcesses.add(process) }
+    nonisolated static func track(_ process: StdioProcess) { liveProcesses.add(process) }
 
     /// Ends every running server at once. Called from `applicationWillTerminate`, where
     /// nothing asynchronous would get to run.
@@ -157,18 +158,12 @@ private actor MCPClient {
     let id: String
     let spec: MCPServerSpec
 
-    private var process: Process?
-    private var conversation: HubConversation?
-    private var stdinHandle: FileHandle?
+    private var stdio: MCPStdioConnection?
     private var nextID = 1
     private var initialized = false
     private var didRestart = false
     private var dead = false
     private var sessionID: String?
-    /// Replies read off stdout for a request other than the one being waited on: two
-    /// calls in flight on one server each get their own, rather than the first reader
-    /// dropping the other's.
-    private var replies: [Int: JSONValue] = [:]
 
     init(id: String, spec: MCPServerSpec) {
         self.id = id
@@ -176,47 +171,32 @@ private actor MCPClient {
     }
 
     func stop() {
-        if let process {
-            (process.standardOutput as? Pipe)?.fileHandleForReading.readabilityHandler = nil
-            (process.standardError as? Pipe)?.fileHandleForReading.readabilityHandler = nil
-            Self.terminate(process)
-        }
-        process = nil
-        conversation = nil
-        stdinHandle = nil
+        stdio?.stop()
+        stdio = nil
         initialized = false
         sessionID = nil
-        replies = [:]
     }
 
     func listTools() async throws -> [MCPHub.Tool] {
-        var out: [MCPHub.Tool] = []
-        var cursor: String?
-        for _ in 0..<10 {
-            var params: [String: JSONValue] = [:]
-            if let cursor { params["cursor"] = .string(cursor) }
-            let reply = try await rpc(method: "tools/list", params: .object(params), timeout: 60)
-            let list = reply["result"]
-            for item in list?["tools"]?.array ?? [] {
-                guard let name = item["name"]?.string else { continue }
-                let rawDescription = item["description"]?.string ?? ""
-                let schema: JSONValue
-                if let found = item["inputSchema"], found.object != nil {
-                    schema = found
-                } else {
-                    schema = .object(["type": .string("object"), "properties": .object([:])])
-                }
-                out.append(MCPHub.Tool(
-                    server: id,
-                    name: name,
-                    description: String(rawDescription.prefix(400)),
-                    inputSchema: schema
-                ))
-            }
-            guard let next = list?["nextCursor"]?.string, !next.isEmpty else { break }
-            cursor = next
+        let items = try await MCPWire.listTools { params in
+            try await self.rpc(method: "tools/list", params: params, timeout: 60)
         }
-        return out
+        return items.compactMap { item in
+            guard let name = item["name"]?.string else { return nil }
+            let rawDescription = item["description"]?.string ?? ""
+            let schema: JSONValue
+            if let found = item["inputSchema"], found.object != nil {
+                schema = found
+            } else {
+                schema = .object(["type": .string("object"), "properties": .object([:])])
+            }
+            return MCPHub.Tool(
+                server: id,
+                name: name,
+                description: String(rawDescription.prefix(400)),
+                inputSchema: schema
+            )
+        }
     }
 
     func callTool(name: String, arguments: JSONValue) async throws -> MCPHub.Result {
@@ -252,44 +232,9 @@ private actor MCPClient {
         }
     }
 
-    // MARK: - Shared message builders
-
-    private func initializeParams() -> JSONValue {
-        .object([
-            "protocolVersion": .string("2025-06-18"),
-            "capabilities": .object([:]),
-            "clientInfo": .object(["name": .string("Swarm Code"), "version": .string("1.0")]),
-        ])
-    }
-
-    private func request(id: Int, method: String, params: JSONValue?) -> JSONValue {
-        var object: [String: JSONValue] = [
-            "jsonrpc": .string("2.0"),
-            "id": .int(id),
-            "method": .string(method),
-        ]
-        if let params { object["params"] = params }
-        return .object(object)
-    }
-
-    private func notification(method: String) -> JSONValue {
-        .object(["jsonrpc": .string("2.0"), "method": .string(method)])
-    }
-
     private func checkReply(_ value: JSONValue) throws {
-        if let error = value["error"], error.object != nil {
-            throw MCPHubError.server(error["message"]?.string ?? "unknown error")
-        }
-    }
-
-    private static func terminate(_ process: Process) {
-        guard process.isRunning else { return }
-        process.terminate()
-        let process = process
-        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 1) {
-            guard process.isRunning else { return }
-            let pid = process.processIdentifier
-            kill(getpgid(pid) == pid ? -pid : pid, SIGKILL)
+        if let message = MCPWire.errorMessage(in: value) {
+            throw MCPHubError.server(message)
         }
     }
 
@@ -297,21 +242,31 @@ private actor MCPClient {
 
     private func stdioRPC(command: String, args: [String], env: [String: String], method: String, params: JSONValue?, timeout: TimeInterval) async throws -> JSONValue {
         try await ensureStdio(command: command, args: args, env: env)
-        guard let proc = process, let stdin = stdinHandle else {
+        guard let connection = stdio else {
             throw MCPHubError.server("The server quit.")
         }
-        let id = nextID
-        nextID += 1
-        var line = request(id: id, method: method, params: params).data()
-        line.append(0x0A)
-        try? stdin.write(contentsOf: line)
-        return try await waitStdio(process: proc, id: id, timeout: timeout)
+        return try await stdioReply(connection, method: method, params: params, timeout: timeout)
+    }
+
+    private func stdioReply(_ connection: MCPStdioConnection, method: String, params: JSONValue?, timeout: TimeInterval) async throws -> JSONValue {
+        do {
+            let reply = try await connection.request(method, params, timeout: timeout)
+            try checkReply(reply)
+            return reply
+        } catch let error as MCPWireError {
+            switch error {
+            case .exited(let code):
+                throw MCPHubError.server(code.map { "The server quit (exit \($0))." } ?? "The server quit.")
+            case .timedOut:
+                throw MCPHubError.server("The server didn't answer in time.")
+            }
+        }
     }
 
     private func ensureStdio(command: String, args: [String], env: [String: String]) async throws {
         if dead { throw MCPHubError.server("The server quit.") }
-        if let proc = process, proc.isRunning, initialized { return }
-        if process != nil {
+        if let connection = stdio, connection.process.isRunning, initialized { return }
+        if stdio != nil {
             if didRestart {
                 dead = true
                 throw MCPHubError.server("The server quit.")
@@ -328,91 +283,25 @@ private actor MCPClient {
         var environment = LoginEnvironment.current
         for (key, value) in env { environment[key] = value }
 
-        let proc = Process()
-        proc.executableURL = executable
-        proc.arguments = args
-        proc.environment = environment
-        proc.currentDirectoryURL = FileManager.default.homeDirectoryForCurrentUser
-        let stdinPipe = Pipe()
-        let stdoutPipe = Pipe()
-        let stderrPipe = Pipe()
-        proc.standardInput = stdinPipe
-        proc.standardOutput = stdoutPipe
-        proc.standardError = stderrPipe
-
-        let conv = HubConversation()
-        stdoutPipe.fileHandleForReading.readabilityHandler = { handle in
-            let data = handle.availableData
-            if data.isEmpty {
-                handle.readabilityHandler = nil
-            } else {
-                conv.appendStdout(data)
-            }
-        }
-        stderrPipe.fileHandleForReading.readabilityHandler = { handle in
-            let data = handle.availableData
-            if data.isEmpty { handle.readabilityHandler = nil }
-        }
-        proc.terminationHandler = { [conv] finished in
-            conv.setExit(finished.terminationStatus)
-        }
+        let connection: MCPStdioConnection
         do {
-            try proc.run()
+            connection = try MCPStdioConnection.launch(executable: executable, arguments: args, environment: environment)
         } catch {
-            stdoutPipe.fileHandleForReading.readabilityHandler = nil
-            stderrPipe.fileHandleForReading.readabilityHandler = nil
-            Self.terminate(proc)
             throw MCPHubError.server(error.localizedDescription)
         }
-        process = proc
-        conversation = conv
-        stdinHandle = stdinPipe.fileHandleForWriting
-        MCPHub.track(proc)
+        stdio = connection
+        MCPHub.track(connection.process)
         do {
-            let id = nextID
-            nextID += 1
-            var line = request(id: id, method: "initialize", params: initializeParams()).data()
-            line.append(0x0A)
-            try? stdinPipe.fileHandleForWriting.write(contentsOf: line)
-            let reply = try await waitStdio(process: proc, id: id, timeout: 60)
+            let reply = try await stdioReply(connection, method: "initialize", params: MCPWire.initializeParams(), timeout: 60)
             guard reply["result"]?.object != nil else {
                 throw MCPHubError.server("The server sent something unexpected: missing result.")
             }
-            var initializedLine = notification(method: "notifications/initialized").data()
-            initializedLine.append(0x0A)
-            try? stdinPipe.fileHandleForWriting.write(contentsOf: initializedLine)
+            connection.notify("notifications/initialized")
             initialized = true
         } catch {
             stop()
             if error is MCPHubError || error is CancellationError { throw error }
             throw MCPHubError.server(error.localizedDescription)
-        }
-    }
-
-    private func waitStdio(process proc: Process, id: Int, timeout: TimeInterval) async throws -> JSONValue {
-        let deadline = Date().addingTimeInterval(timeout)
-        while true {
-            if let conv = conversation {
-                for line in conv.takeLines() {
-                    guard let value = JSONValue.parse(line), value.object != nil, let replyID = value["id"]?.int else { continue }
-                    replies[replyID] = value
-                }
-                if let value = replies.removeValue(forKey: id) {
-                    try checkReply(value)
-                    return value
-                }
-                if let code = conv.exitCode() {
-                    throw MCPHubError.server("The server quit (exit \(code)).")
-                }
-            }
-            if !proc.isRunning {
-                throw MCPHubError.server("The server quit.")
-            }
-            guard Date() < deadline else {
-                replies[id] = nil
-                throw MCPHubError.server("The server didn't answer in time.")
-            }
-            try await Task.sleep(for: .milliseconds(10))
         }
     }
 
@@ -425,7 +314,7 @@ private actor MCPClient {
         if !initialized {
             let id = nextID
             nextID += 1
-            let posted = try await post(url: url, headers: headers, payload: request(id: id, method: "initialize", params: initializeParams()), timeout: 60)
+            let posted = try await post(url: url, headers: headers, payload: MCPWire.request(id: id, method: "initialize", params: MCPWire.initializeParams()), id: id, timeout: 60)
             guard let body = posted.body else {
                 throw MCPHubError.server("The server sent something unexpected: empty reply.")
             }
@@ -436,14 +325,14 @@ private actor MCPClient {
             sessionID = posted.sessionID ?? sessionID
             initialized = true
             do {
-                _ = try await post(url: url, headers: headers, payload: notification(method: "notifications/initialized"), timeout: 30)
+                _ = try await post(url: url, headers: headers, payload: MCPWire.notification(method: "notifications/initialized"), id: nil, timeout: 30)
             } catch {
                 if error is CancellationError { throw error }
             }
         }
         let id = nextID
         nextID += 1
-        let posted = try await post(url: url, headers: headers, payload: request(id: id, method: method, params: params), timeout: timeout)
+        let posted = try await post(url: url, headers: headers, payload: MCPWire.request(id: id, method: method, params: params), id: id, timeout: timeout)
         guard let body = posted.body else {
             throw MCPHubError.server("The server sent something unexpected: empty reply.")
         }
@@ -451,101 +340,34 @@ private actor MCPClient {
         return body
     }
 
-    private func post(url: URL, headers: [String: String], payload: JSONValue, timeout: TimeInterval) async throws -> (sessionID: String?, body: JSONValue?) {
-        var urlRequest = URLRequest(url: url, timeoutInterval: timeout)
-        urlRequest.httpMethod = "POST"
-        urlRequest.httpBody = payload.data()
-        for (field, value) in headers { urlRequest.setValue(value, forHTTPHeaderField: field) }
-        urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        urlRequest.setValue("application/json, text/event-stream", forHTTPHeaderField: "Accept")
-        urlRequest.setValue("2025-06-18", forHTTPHeaderField: "MCP-Protocol-Version")
-        if let sessionID { urlRequest.setValue(sessionID, forHTTPHeaderField: "Mcp-Session-Id") }
-
-        let (data, response) = try await URLSession.shared.data(for: urlRequest)
-        guard let http = response as? HTTPURLResponse else {
-            throw MCPHubError.server("The server sent something unexpected: invalid reply.")
-        }
-        let session = http.value(forHTTPHeaderField: "Mcp-Session-Id")
-        guard (200..<300).contains(http.statusCode) else {
-            throw MCPHubError.server("The server answered \(http.statusCode).")
-        }
-        let contentType = http.value(forHTTPHeaderField: "Content-Type") ?? ""
-        if contentType.contains("text/event-stream") {
-            return (session, Self.firstSSEMessage(data))
-        }
-        guard !data.isEmpty else { return (session, nil) }
-        return (session, JSONValue.parse(data))
-    }
-
-    private static func firstSSEMessage(_ data: Data) -> JSONValue? {
-        let text = String(decoding: data, as: UTF8.self)
-        for line in text.components(separatedBy: .newlines) {
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            guard trimmed.hasPrefix("data:") else { continue }
-            let payload = trimmed.dropFirst(5).trimmingCharacters(in: .whitespaces)
-            guard let value = JSONValue.parse(String(payload)),
-                  value.object != nil, value["id"] != nil
-            else { continue }
-            return value
-        }
-        return nil
-    }
-}
-
-/// Lock-guarded buffer fed by the stdio readability handler: stdout bytes are
-/// split on newlines into complete lines, and the exit status is kept so a
-/// reply loop can tell the process went away. Stderr is drained and discarded.
-private final class HubConversation: @unchecked Sendable {
-    private let lock = NSLock()
-    private var buffer = Data()
-    private var pending: [Data] = []
-    private var exitStatus: Int32?
-
-    func appendStdout(_ data: Data) {
-        lock.withLock {
-            buffer.append(data)
-            while let newline = buffer.firstIndex(of: 0x0A) {
-                pending.append(Data(buffer[..<newline]))
-                buffer.removeSubrange(...newline)
+    private func post(url: URL, headers: [String: String], payload: JSONValue, id: Int?, timeout: TimeInterval) async throws -> MCPHTTPReply {
+        do {
+            return try await MCPWire.post(to: url, headers: headers, sessionID: sessionID, payload: payload, id: id, timeout: timeout)
+        } catch let error as MCPHTTPError {
+            guard let status = error.status else {
+                throw MCPHubError.server("The server sent something unexpected: invalid reply.")
             }
+            throw MCPHubError.server("The server answered \(status).")
         }
-    }
-
-    func setExit(_ status: Int32) {
-        lock.withLock { exitStatus = status }
-    }
-
-    func takeLines() -> [Data] {
-        lock.withLock {
-            let lines = pending
-            pending.removeAll()
-            return lines
-        }
-    }
-
-    func exitCode() -> Int32? {
-        lock.withLock { exitStatus }
     }
 }
 
 /// The server processes alive this run, behind a lock so the quit path can reach them
 /// from any thread without an actor hop.
-private final class MCPLiveProcesses: @unchecked Sendable {
-    private let lock = NSLock()
-    private var processes: [Process] = []
+private final class MCPLiveProcesses: Sendable {
+    private let state = Mutex<[StdioProcess]>([])
 
-    func add(_ process: Process) {
-        lock.withLock {
+    func add(_ process: StdioProcess) {
+        state.withLock { processes in
             processes.removeAll { !$0.isRunning }
             processes.append(process)
         }
     }
 
     func terminateAll() {
-        let running = lock.withLock { processes.filter(\.isRunning) }
-        for process in running {
-            process.terminate()
-        }
+        let running = state.withLock { $0.filter(\.isRunning) }
+        for process in running { process.terminate() }
+        // The app is quitting, so the delayed SIGKILL in terminate() never fires.
         for process in running where process.isRunning {
             let pid = process.processIdentifier
             kill(getpgid(pid) == pid ? -pid : pid, SIGKILL)
