@@ -1,6 +1,29 @@
 {
-  "generated_at": "2026-09-27T10:50:00.000000+00:00",
+  "generated_at": "2026-09-27T13:46:00.000000+00:00",
   "releases": [
+    {
+      "version": "1.8.11",
+      "date": "2026-09-27",
+      "platform": "mac",
+      "summary": "Swarm Code 1.8.11 fixes a critical crash when connecting to MCP servers, shifts credential resolution off the Main Thread with safety timeouts, and adds thread-safe token caching. Apple silicon, macOS 26 or later.",
+      "sections": [
+        {
+          "title": "Bug fixes",
+          "items": [
+            "Fixed MCP Connection Crash: Resolved a fatal AttributeGraph re-entrancy crash (`AG::precondition_failure`) triggered by synchronous runloop pumping when connecting to MCP servers like GitHub.",
+            "Non-Blocking Credential Resolution: Shifted external CLI subprocess execution (`gh auth token` / `git credential fill`) to background queues with a 3-second safety timeout, preventing Main Thread deadlocks and UI freezes.",
+            "MCP Panel Sizing: Streamlined `NSHostingController` presentation in floating MCP key and setup panels, eliminating redundant view hierarchy allocations during presentation."
+          ]
+        },
+        {
+          "title": "Refinements",
+          "items": [
+            "Thread-Safe Credential Caching: Added in-memory token caching with instant TTL lookup and startup cache warming in `MCPStore`, eliminating repetitive CLI process spawning during view updates."
+          ]
+        }
+      ],
+      "thanks": []
+    },
     {
       "version": "1.8.10",
       "date": "2026-09-27",
