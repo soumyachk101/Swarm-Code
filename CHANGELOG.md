@@ -4,6 +4,19 @@ All notable changes to Swarm Code are documented here, newest first. The format 
 
 `scripts/publish_release.sh` reads the section whose heading matches the version in `project.yml` (for example `## [1.5.4] - 2026-09-17`) and publishes it as the GitLab release notes, which Settings › About shows as its New features / Bug fixes / Refinements cards. `scripts/build_changelog.py` builds `website/changelog.json` for the site from the same sections. Work that has merged but not shipped sits under `## [Unreleased]`, which both scripts skip; the next release renames that heading to its version and date. A `### Thanks` heading under a version names every outside contributor whose merge request shipped in it, in the form `- Name (@gitlab-handle): what they did (!MR).`; `python3 scripts/release_credits.py` prints the block for the changes since the previous tag, and publishing stops until every contributor is named.
 
+## [1.8.9] - 2026-09-27
+
+Swarm Code 1.8.9 cleans up installer window branding by regenerating the official macOS DMG installer background with authentic Swarm Code typography, purging legacy Droppy Code artwork, and integrating cross-platform desktop monorepo updates. Apple silicon, macOS 26 or later.
+
+### Bug fixes
+- Installer Window Branding: Regenerated the multi-resolution DMG installer background (`installer-background.tiff`), replacing residual "Droppy Code" title artwork with authentic bold "Swarm Code" wordmark and layout.
+- Packaging Assets: Sanitized desktop packaging assets with the official Swarm Code wordmark.
+
+### Refinements
+- Cross-Platform Monorepo: Integrated the modernized Swarm Code desktop monorepo and aligned Windows/Linux release channel documentation.
+- HiDPI Installer Assets: Enhanced 1x and 2x retina installer art generation with pixel-perfect icon alignment and contrast.
+
+
 ## [1.8.8] - 2026-09-26
 
 Swarm Code 1.8.8 introduces multi-hunk diffing with context lines, eager-bounded conversation timeline rendering to eliminate macOS resize freezes, background CLI updates with turn-level transparent retries, non-blocking queued Hydra head merges, and Claude Opus 5.5 and GPT-5.6 model recipes. Apple silicon, macOS 26 or later.

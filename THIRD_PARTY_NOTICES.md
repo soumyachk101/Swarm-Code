@@ -4,15 +4,15 @@
 
 Swarm Code itself is licensed under the GNU AGPL v3.0 with additional attribution terms (see LICENSE). The notices below are for what it builds on and are preserved as their licenses require.
 
-## T3 Code
+## SwarmCode
 
-Swarm Code began as a native Swift rewrite of T3 Code by T3 Tools Inc. (https://github.com/pingdotgg/t3code),
-in T3 Code's own repository: the history of this repository carries T3 Code's code, and `LICENSE` keeps
-T3 Tools Inc.'s copyright notice beside Swarm Code's.
+Swarm Code began as a native Swift rewrite of SwarmCode by Swarm Code Inc. (https://github.com/soumyachk101/swarm-code),
+in SwarmCode's own repository: the history of this repository carries SwarmCode's code, and `LICENSE` keeps
+Swarm Code Inc.'s copyright notice beside Swarm Code's.
 
 MIT License
 
-Copyright (c) 2026 T3 Tools Inc.
+Copyright (c) 2026 Swarm Code Inc.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -35,7 +35,7 @@ SOFTWARE.
 ## Synara
 
 The way Swarm Code keeps a chat responsive under load follows principles studied in Synara
-by T3 Tools Inc. and Emanuele Di Pietro (https://github.com/Emanuele-web04/synara), a
+by Swarm Code Inc. and Emanuele Di Pietro (https://github.com/Emanuele-web04/synara), a
 TypeScript app whose architecture was read, not copied: nothing synchronous on the click
 that opens a chat (its history decodes off the main thread and the selection paints first),
 one write to the library for a click rather than one per thread, timeline blocks kept per
@@ -47,7 +47,7 @@ this repository; its license is reproduced here in acknowledgement.
 
 MIT License
 
-Copyright (c) 2026 T3 Tools Inc.
+Copyright (c) 2026 Swarm Code Inc.
 Copyright (c) 2026 Emanuele Di Pietro
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
