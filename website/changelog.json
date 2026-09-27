@@ -25,6 +25,29 @@
       "thanks": []
     },
     {
+      "version": "1.0.2",
+      "date": "2026-09-27",
+      "platform": "windows, linux",
+      "summary": "Swarm Code Desktop 1.0.2 fixes thread initialization crashes on Windows and Linux caused by schema decoding of hydraParentThreadId, improves projector stability, and refreshes cross-platform 64-bit packages. 64-bit x64 architecture.",
+      "sections": [
+        {
+          "title": "Bug fixes",
+          "items": [
+            "Thread Initialization Fix: Resolved a projector decode crash (Expected string | undefined at [\"hydraParentThreadId\"]) by updating the contracts schema to properly accept null values for standard threads without Hydra parent IDs.",
+            "Local Orchestration Runtime: Hardened thread and turn event projection handling across the desktop local server runtime."
+          ]
+        },
+        {
+          "title": "Packaging",
+          "items": [
+            "Multi-OS Desktop Binaries: Updated standalone Windows x64 NSIS installer (`Swarm-Code-1.0.2-x64.exe`), universal Linux x86_64 AppImage (`Swarm-Code-1.0.2-x86_64.AppImage`), and Debian/Ubuntu package (`Swarm-Code-1.0.2-amd64.deb`).",
+            "Auto-Update Streams: Refreshed checksums and update manifests on `SwarmCode-Dessktop-Release`."
+          ]
+        }
+      ],
+      "thanks": []
+    },
+    {
       "version": "1.0.0",
       "date": "2026-09-27",
       "platform": "windows, linux",

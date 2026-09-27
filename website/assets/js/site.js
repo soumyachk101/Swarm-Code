@@ -264,12 +264,12 @@
       icon: "#apple-mark"
     },
     windows: {
-      url: "https://github.com/soumyachk101/SwarmCode-Dessktop-Release/releases/download/v1.0.0/Swarm-Code-1.0.0-x64.exe",
+      url: "https://github.com/soumyachk101/SwarmCode-Dessktop-Release/releases/download/v1.0.2/Swarm-Code-1.0.2-x64.exe",
       text: "Download for Windows",
       icon: "#windows-mark"
     },
     linux: {
-      url: "https://github.com/soumyachk101/SwarmCode-Dessktop-Release/releases/download/v1.0.0/Swarm-Code-1.0.0-x86_64.AppImage",
+      url: "https://github.com/soumyachk101/SwarmCode-Dessktop-Release/releases/download/v1.0.2/Swarm-Code-1.0.2-x86_64.AppImage",
       text: "Download for Linux",
       icon: "#linux-mark"
     }
