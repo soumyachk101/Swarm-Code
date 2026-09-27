@@ -1,0 +1,595 @@
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+
+// ── MCPTransport ────────────────────────────────────────────────────
+
+/** How an MCP server is reached once its fields are filled in. */
+export const MCPTransportStdio = Schema.Struct({
+  readonly kind: Schema.Literal("stdio"),
+  readonly command: Schema.String,
+  readonly args: Schema.Array(Schema.String),
+});
+
+export const MCPTransportHttp = Schema.Struct({
+  readonly kind: Schema.Literal("http"),
+  readonly url: Schema.String,
+  readonly headers: Schema.Record(Schema.String, Schema.String),
+});
+
+export const MCPTransportOAuth = Schema.Struct({
+  readonly kind: Schema.Literal("oauth"),
+  readonly url: Schema.String,
+});
+
+/** Discriminated union over `kind`: "stdio" | "http" | "oauth". */
+export const MCPTransport = Schema.Union(
+  MCPTransportStdio,
+  MCPTransportHttp,
+  MCPTransportOAuth,
+);
+
+export type MCPTransport = typeof MCPTransport.Type;
+
+// ── MCPField ────────────────────────────────────────────────────────
+
+export const MCPFieldKind = Schema.Literals(["secret", "text", "path"]);
+export type MCPFieldKind = typeof MCPFieldKind.Type;
+
+export const MCPField = Schema.Struct({
+  readonly key: Schema.String,
+  readonly label: Schema.String,
+  readonly placeholder: Schema.String,
+  readonly kind: MCPFieldKind.pipe(
+    Schema.withDecodingDefault(Effect.succeed("secret")),
+  ),
+  readonly help: Schema.optional(Schema.String),
+  readonly defaultValue: Schema.optional(Schema.String),
+  readonly isRequired: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(true)),
+  ),
+});
+
+export type MCPField = typeof MCPField.Type;
+
+// ── MCPCategory ─────────────────────────────────────────────────────
+
+export const MCPCategory = Schema.Literals([
+  "developer",
+  "browser",
+  "search",
+  "work",
+  "data",
+  "cloud",
+  "knowledge",
+]);
+export type MCPCategory = typeof MCPCategory.Type;
+
+const MCP_CATEGORY_TITLES: Record<MCPCategory, string> = {
+  developer: "Developer",
+  browser: "Browser",
+  search: "Search",
+  work: "Work",
+  data: "Data",
+  cloud: "Cloud",
+  knowledge: "Knowledge",
+};
+
+export function mcpCategoryTitle(category: MCPCategory): string {
+  return MCP_CATEGORY_TITLES[category];
+}
+
+export const MCP_CATEGORY_ALL_CASES: readonly MCPCategory[] = [
+  "developer",
+  "browser",
+  "search",
+  "work",
+  "data",
+  "cloud",
+  "knowledge",
+];
+
+// ── MCPResolvedServer ───────────────────────────────────────────────
+
+export const MCPResolvedServer = Schema.Struct({
+  readonly id: Schema.String,
+  readonly name: Schema.String,
+  readonly command: Schema.optional(Schema.String),
+  readonly args: Schema.Array(Schema.String).pipe(
+    Schema.withDecodingDefault(Effect.succeed([])),
+  ),
+  readonly env: Schema.Record(Schema.String, Schema.String).pipe(
+    Schema.withDecodingDefault(Effect.succeed({})),
+  ),
+  readonly url: Schema.optional(Schema.String),
+  readonly headers: Schema.Record(Schema.String, Schema.String).pipe(
+    Schema.withDecodingDefault(Effect.succeed({})),
+  ),
+  readonly oauthUpstream: Schema.optional(Schema.String),
+  readonly isRemote: Schema.Boolean,
+});
+
+export type MCPResolvedServer = typeof MCPResolvedServer.Type;
+
+// ── MCPToolSummary ──────────────────────────────────────────────────
+
+export const MCPToolSummary = Schema.Struct({
+  readonly name: Schema.String,
+  readonly summary: Schema.optional(Schema.String),
+});
+
+export type MCPToolSummary = typeof MCPToolSummary.Type;
+
+// ── MCPProbeResult ──────────────────────────────────────────────────
+
+export const MCPProbeResult = Schema.Struct({
+  readonly serverName: Schema.optional(Schema.String),
+  readonly serverVersion: Schema.optional(Schema.String),
+  readonly tools: Schema.Array(MCPToolSummary),
+});
+
+export type MCPProbeResult = typeof MCPProbeResult.Type;
+
+// ── MCPConnection ───────────────────────────────────────────────────
+
+export const MCPConnection = Schema.Struct({
+  readonly catalogID: Schema.String,
+  readonly isEnabled: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(true)),
+  ),
+  readonly values: Schema.Record(Schema.String, Schema.String).pipe(
+    Schema.withDecodingDefault(Effect.succeed({})),
+  ),
+  readonly connectedAt: Schema.optional(Schema.String),
+  readonly serverVersion: Schema.optional(Schema.String),
+  readonly tools: Schema.Array(MCPToolSummary).pipe(
+    Schema.withDecodingDefault(Effect.succeed([])),
+  ),
+});
+
+export type MCPConnection = typeof MCPConnection.Type;
+
+// ── MCPSetupGuide ───────────────────────────────────────────────────
+
+export const MCPSetupGuide = Schema.Struct({
+  readonly title: Schema.String,
+  readonly reason: Schema.String,
+  readonly steps: Schema.Array(Schema.String),
+  readonly pageLabel: Schema.String,
+  readonly pageURL: Schema.String,
+  readonly note: Schema.optional(Schema.String),
+});
+
+export type MCPSetupGuide = typeof MCPSetupGuide.Type;
+
+// ── MCPConnectionState ──────────────────────────────────────────────
+
+export const MCPConnectionStateNotConnected = Schema.Struct({
+  readonly kind: Schema.Literal("notConnected"),
+});
+
+export const MCPConnectionStateConnecting = Schema.Struct({
+  readonly kind: Schema.Literal("connecting"),
+});
+
+export const MCPConnectionStateConnected = Schema.Struct({
+  readonly kind: Schema.Literal("connected"),
+  readonly toolCount: Schema.Number.pipe(
+    Schema.withDecodingDefault(Effect.succeed(0)),
+  ),
+});
+
+export const MCPConnectionStateFailed = Schema.Struct({
+  readonly kind: Schema.Literal("failed"),
+  readonly message: Schema.String,
+});
+
+export const MCPConnectionStateNeedsSetup = Schema.Struct({
+  readonly kind: Schema.Literal("needsSetup"),
+  readonly guide: MCPSetupGuide,
+});
+
+export const MCPConnectionState = Schema.Union(
+  MCPConnectionStateNotConnected,
+  MCPConnectionStateConnecting,
+  MCPConnectionStateConnected,
+  MCPConnectionStateFailed,
+  MCPConnectionStateNeedsSetup,
+);
+
+export type MCPConnectionState = typeof MCPConnectionState.Type;
+
+export function mcpConnectionStateIsConnected(
+  state: MCPConnectionState,
+): boolean {
+  return state.kind === "connected";
+}
+
+export function mcpConnectionStateIsConnecting(
+  state: MCPConnectionState,
+): boolean {
+  return state.kind === "connecting";
+}
+
+// ── MCPCatalogEntry ─────────────────────────────────────────────────
+
+export const MCPCatalogEntry = Schema.Struct({
+  readonly id: Schema.String,
+  readonly name: Schema.String,
+  readonly vendor: Schema.String,
+  readonly summary: Schema.String,
+  readonly category: MCPCategory,
+  readonly asset: Schema.String,
+  readonly colorValue: Schema.Number.pipe(
+    Schema.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0)),
+  ),
+  readonly isMonochrome: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(false)),
+  ),
+  readonly transport: MCPTransport,
+  readonly fields: Schema.Array(MCPField).pipe(
+    Schema.withDecodingDefault(Effect.succeed([])),
+  ),
+  readonly env: Schema.Record(Schema.String, Schema.String).pipe(
+    Schema.withDecodingDefault(Effect.succeed({})),
+  ),
+  readonly docsURL: Schema.String,
+  readonly sampleTools: Schema.Array(Schema.String).pipe(
+    Schema.withDecodingDefault(Effect.succeed([])),
+  ),
+  readonly keysURL: Schema.optionalKey(Schema.String),
+});
+
+export type MCPCatalogEntry = typeof MCPCatalogEntry.Type;
+
+/**
+ * Replace every `{field.key}` in `text` with the user's value (or the
+ * field's default). When a token sits as the host of a URL (`://{key}`),
+ * the value's scheme and trailing slashes are stripped.
+ */
+export function mcpCatalogEntryFill(
+  entry: MCPCatalogEntry,
+  text: string,
+  values: Record<string, string>,
+): string {
+  let out = text;
+  for (const field of entry.fields) {
+    const raw = values[field.key];
+    let value: string =
+      raw !== undefined && raw !== "" ? raw : field.defaultValue ?? "";
+    const token = `{${field.key}}`;
+    if (out.includes("://" + token)) {
+      value = value.trim();
+      for (const scheme of ["https://", "http://"]) {
+        if (value.toLowerCase().startsWith(scheme)) {
+          value = value.slice(scheme.length);
+        }
+      }
+      while (value.endsWith("/")) {
+        value = value.slice(0, -1);
+      }
+    }
+    out = out.replaceAll(token, value);
+  }
+  return out;
+}
+
+/**
+ * The launchable form: `{key}` placeholders replaced by the user's values
+ * (or field defaults). OAuth servers resolve to their proxy route.
+ */
+export function mcpCatalogEntryResolve(
+  entry: MCPCatalogEntry,
+  values: Record<string, string>,
+): MCPResolvedServer {
+  const fill = (text: string) => mcpCatalogEntryFill(entry, text, values);
+
+  const resolved: MCPResolvedServer = {
+    id: entry.id,
+    name: entry.name,
+    command: undefined,
+    args: [],
+    env: {},
+    url: undefined,
+    headers: {},
+    oauthUpstream: undefined,
+    isRemote: false,
+  };
+
+  switch (entry.transport.kind) {
+    case "stdio": {
+      const { command, args } = entry.transport;
+      resolved.command = command;
+      resolved.args = args.map(fill);
+      resolved.env = Object.fromEntries(
+        Object.entries(entry.env)
+          .map(([k, v]) => [k, fill(v)] as const)
+          .filter(([, v]) => v !== ""),
+      );
+      break;
+    }
+    case "http": {
+      const { url, headers } = entry.transport;
+      resolved.url = fill(url);
+      resolved.headers = Object.fromEntries(
+        Object.entries(headers)
+          .map(([k, v]) => [k, fill(v)] as const)
+          .filter(([, v]) => v !== ""),
+      );
+      break;
+    }
+    case "oauth": {
+      const { url } = entry.transport;
+      resolved.url = `mcp-proxy://${entry.id}`;
+      resolved.oauthUpstream = fill(url);
+      resolved.isRemote = true;
+      break;
+    }
+  }
+
+  resolved.isRemote = resolved.url !== undefined;
+  return resolved;
+}
+
+// ── MCPCustomServer ─────────────────────────────────────────────────
+
+export const MCPCustomServerKind = Schema.Literals(["stdio", "http"]);
+export type MCPCustomServerKind = typeof MCPCustomServerKind.Type;
+
+export const MCPCustomServerVariable = Schema.Struct({
+  readonly key: Schema.String,
+  readonly isSecret: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(false)),
+  ),
+});
+
+export type MCPCustomServerVariable = typeof MCPCustomServerVariable.Type;
+
+export const MCPCustomServer = Schema.Struct({
+  readonly id: Schema.String,
+  readonly name: Schema.String,
+  readonly kind: MCPCustomServerKind,
+  readonly command: Schema.String.pipe(
+    Schema.withDecodingDefault(Effect.succeed("")),
+  ),
+  readonly args: Schema.Array(Schema.String).pipe(
+    Schema.withDecodingDefault(Effect.succeed([])),
+  ),
+  readonly env: Schema.Array(MCPCustomServerVariable).pipe(
+    Schema.withDecodingDefault(Effect.succeed([])),
+  ),
+  readonly url: Schema.String.pipe(
+    Schema.withDecodingDefault(Effect.succeed("")),
+  ),
+  readonly headers: Schema.Array(MCPCustomServerVariable).pipe(
+    Schema.withDecodingDefault(Effect.succeed([])),
+  ),
+});
+
+export type MCPCustomServer = typeof MCPCustomServer.Type;
+
+export namespace MCPCustomServer {
+  /** The variables of the server's kind: `env` for stdio, `headers` for http. */
+  export function variables(
+    server: MCPCustomServer,
+  ): readonly MCPCustomServerVariable[] {
+    return server.kind === "stdio" ? server.env : server.headers;
+  }
+
+  /**
+   * The id a name gets: lowercase, hyphens for anything else,
+   * `custom-` in front.
+   */
+  export function makeID(name: string): string {
+    let slug = "";
+    let lastWasDash = true;
+    for (const character of name.toLowerCase()) {
+      if (/[a-z0-9]/.test(character)) {
+        slug += character;
+        lastWasDash = false;
+      } else if (!lastWasDash) {
+        slug += "-";
+        lastWasDash = true;
+      }
+    }
+    if (slug.endsWith("-")) {
+      slug = slug.slice(0, -1);
+    }
+    return "custom-" + (slug === "" ? "server" : slug);
+  }
+
+  /** What the server is, in one card line. */
+  export function summary(server: MCPCustomServer): string {
+    switch (server.kind) {
+      case "stdio": {
+        const line = [server.command, ...server.args].join(" ");
+        return `Runs on this Mac: ${line}.`;
+      }
+      case "http": {
+        try {
+          const host = new URL(server.url).host;
+          return `Remote server at ${host}.`;
+        } catch {
+          return `Remote server at ${server.url}.`;
+        }
+      }
+    }
+  }
+
+  /**
+   * The server as a catalog entry, so connecting, probing and provider
+   * configs treat it exactly like a built-in one.
+   */
+  export function catalogEntry(server: MCPCustomServer): MCPCatalogEntry {
+    const vars = variables(server);
+    const fields: MCPField[] = vars.map((v) => ({
+      key: v.key,
+      label: v.key,
+      placeholder: "",
+      kind: v.isSecret ? "secret" : "text",
+      help: undefined,
+      defaultValue: undefined,
+      isRequired: true,
+    }));
+
+    const placeholders: Record<string, string> = {};
+    for (const v of vars) {
+      placeholders[v.key] = `{${v.key}}`;
+    }
+
+    const transport =
+      server.kind === "stdio"
+        ? ({ kind: "stdio" as const, command: server.command, args: server.args })
+        : ({ kind: "http" as const, url: server.url, headers: placeholders });
+
+    const entry: MCPCatalogEntry = {
+      id: server.id,
+      name: server.name,
+      vendor: "Custom",
+      summary: summary(server),
+      category: "developer",
+      asset: "",
+      colorValue: 0,
+      isMonochrome: true,
+      transport,
+      fields,
+      docsURL: "",
+      sampleTools: [],
+      keysURL: undefined,
+    };
+
+    if (server.kind === "stdio") {
+      entry.env = placeholders;
+    }
+
+    return entry;
+  }
+}
+
+// ── MCPCustomError ──────────────────────────────────────────────────
+
+export type MCPCustomErrorCode =
+  | "emptyName"
+  | "takenName"
+  | "emptyCommand"
+  | "badURL"
+  | "badVariableKey"
+  | "duplicateVariableKey";
+
+export class MCPCustomError extends Error {
+  readonly code: MCPCustomErrorCode;
+  readonly detail?: string;
+
+  constructor(code: MCPCustomErrorCode, detail?: string) {
+    super(MCPCustomError.#message(code, detail));
+    this.code = code;
+    this.detail = detail;
+    this.name = "MCPCustomError";
+  }
+
+  static emptyName(): MCPCustomError {
+    return new MCPCustomError("emptyName");
+  }
+
+  static takenName(name: string): MCPCustomError {
+    return new MCPCustomError("takenName", name);
+  }
+
+  static emptyCommand(): MCPCustomError {
+    return new MCPCustomError("emptyCommand");
+  }
+
+  static badURL(): MCPCustomError {
+    return new MCPCustomError("badURL");
+  }
+
+  static badVariableKey(key: string): MCPCustomError {
+    return new MCPCustomError("badVariableKey", key);
+  }
+
+  static duplicateVariableKey(key: string): MCPCustomError {
+    return new MCPCustomError("duplicateVariableKey", key);
+  }
+
+  /**
+   * Whether a variable key is usable as an env var or header name and as a
+   * `{key}` placeholder: a letter or `_`, then letters, digits, `_`, `-` or `.`.
+   */
+  static validVariableKey(key: string): boolean {
+    const first = key[0];
+    if (!first || !/^[a-zA-Z_]/.test(first)) return false;
+    return /^[a-zA-Z0-9_.\-]+$/.test(key);
+  }
+
+  /**
+   * Check a server definition for saving: name and kind-specific fields
+   * present, variable keys valid and unique, and the name not taken.
+   */
+  static validate(
+    server: MCPCustomServer,
+    existingIDs: ReadonlySet<string>,
+  ): MCPCustomError | undefined {
+    const name = server.name.trim();
+    if (name === "") return MCPCustomError.emptyName();
+
+    const id = MCPCustomServer.makeID(name);
+    if (existingIDs.has(id)) return MCPCustomError.takenName(name);
+
+    switch (server.kind) {
+      case "stdio":
+        if (server.command.trim() === "") return MCPCustomError.emptyCommand();
+        break;
+      case "http":
+        if (!MCPCustomError.#validRemoteURL(server.url)) {
+          return MCPCustomError.badURL();
+        }
+        break;
+    }
+
+    const seen = new Set<string>();
+    for (const variable of MCPCustomServer.variables(server)) {
+      if (!MCPCustomError.validVariableKey(variable.key)) {
+        return MCPCustomError.badVariableKey(variable.key);
+      }
+      const key = server.kind === "http" ? variable.key.toLowerCase() : variable.key;
+      if (seen.has(key)) {
+        return MCPCustomError.duplicateVariableKey(variable.key);
+      }
+      seen.add(key);
+    }
+
+    return undefined;
+  }
+
+  /** A remote address a streamable-HTTP server may use. */
+  static #validRemoteURL(text: string): boolean {
+    const trimmed = text.trim();
+    try {
+      const url = new URL(trimmed);
+      if (url.protocol !== "https:" && url.protocol !== "http:") return false;
+      if (url.protocol === "http:") {
+        const host = url.host.toLowerCase();
+        return ["localhost", "127.0.0.1", "::1", "[::1]"].includes(host);
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  static #message(code: MCPCustomErrorCode, detail?: string): string {
+    switch (code) {
+      case "emptyName":
+        return "The server needs a name.";
+      case "takenName":
+        return `A server named "${detail}" already exists.`;
+      case "emptyCommand":
+        return "A stdio server needs a command.";
+      case "badURL":
+        return "The URL must start with https:// (or http:// for a local server).";
+      case "badVariableKey":
+        return `"${detail}" is not a valid variable name: letters, digits, \`_\`, \`-\` and \`.\`, starting with a letter or \`_\`.`;
+      case "duplicateVariableKey":
+        return `"${detail}" is listed twice.`;
+    }
+  }
+}

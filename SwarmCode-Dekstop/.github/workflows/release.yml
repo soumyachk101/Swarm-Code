@@ -1,0 +1,200 @@
+name: Release Desktop
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (e.g. 1.0.0)"
+        required: true
+        default: "1.0.0"
+        type: string
+
+concurrency:
+  group: release-${{ inputs.version || '1.0.0' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  SWARMCODE_DESKTOP_UPDATE_REPOSITORY: "soumyachk101/SwarmCode-Dessktop-Release"
+
+jobs:
+  init_release:
+    name: Ensure Release Exists
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.set_version.outputs.version }}
+      tag: ${{ steps.set_version.outputs.tag }}
+    steps:
+      - id: set_version
+        run: |
+          VERSION="${{ inputs.version || '1.0.0' }}"
+          VERSION="${VERSION#v}"
+          TAG="v${VERSION}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Ensure GitHub Release Exists
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_GITHUB_TOKEN || secrets.GH_TOKEN || github.token }}
+        run: |
+          TAG="${{ steps.set_version.outputs.tag }}"
+          VERSION="${{ steps.set_version.outputs.version }}"
+          if ! gh release view "$TAG" --repo soumyachk101/SwarmCode-Dessktop-Release >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --repo soumyachk101/SwarmCode-Dessktop-Release \
+              --title "Swarm Code Desktop $TAG" \
+              --notes "Official desktop release of Swarm Code for Windows and Linux."
+          fi
+
+  build_linux:
+    name: Build & Release Linux (x64)
+    needs: [init_release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@v1
+        with:
+          node-version-file: package.json
+          cache: true
+          run-install: false
+
+      - name: Setup APT mirrors
+        if: hashFiles('.github/actions/setup-apt-mirrors/action.yml') != ''
+        uses: ./.github/actions/setup-apt-mirrors
+
+      - name: Install Linux build libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsecret-1-dev pkg-config imagemagick
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+
+      - name: Install dependencies
+        run: vp install --filter=@swarmcode/desktop... --filter=t3... --filter=@swarmcode/scripts...
+
+      - name: Align package versions
+        run: node scripts/update-release-package-versions.ts "${{ needs.init_release.outputs.version }}"
+
+      - name: Build JS bundle
+        run: vp run build:desktop
+
+      - name: Package Linux Desktop (AppImage & deb)
+        run: |
+          node scripts/build-desktop-artifact.ts \
+            --platform linux \
+            --target AppImage \
+            --arch x64 \
+            --build-version "${{ needs.init_release.outputs.version }}" \
+            --skip-build \
+            --verbose
+
+      - name: Upload Linux Assets to Release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_GITHUB_TOKEN || secrets.GH_TOKEN || github.token }}
+        run: |
+          shopt -s nullglob
+          cd release
+          files=(*.AppImage *.deb *linux*.yml *.blockmap)
+          if [ ${#files[@]} -gt 0 ]; then
+            sha256sum "${files[@]}" > SHA256SUMS-linux.txt
+            gh release upload "${{ needs.init_release.outputs.tag }}" "${files[@]}" SHA256SUMS-linux.txt \
+              --repo soumyachk101/SwarmCode-Dessktop-Release \
+              --clobber
+          else
+            echo "No Linux release files found in release directory!" && exit 1
+          fi
+
+  build_windows:
+    name: Build & Release Windows (x64)
+    needs: [init_release]
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@v1
+        with:
+          node-version-file: package.json
+          cache: false
+          run-install: false
+
+      - name: Install Spectre-mitigated MSVC libs
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          if (Test-Path $vswhere) {
+            $installPath = & $vswhere -products * -latest -property installationPath
+            $setupExe = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\setup.exe"
+            $proc = Start-Process -FilePath $setupExe `
+              -ArgumentList "modify", "--installPath", "`"$installPath`"", "--add", `
+              "Microsoft.VisualStudio.Component.VC.Runtimes.x86.x64.Spectre", "--quiet", "--norestart" `
+              -Wait -PassThru -NoNewWindow
+          }
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install dependencies
+        shell: bash
+        run: vp install --filter=@swarmcode/desktop... --filter=t3... --filter=@swarmcode/scripts...
+
+      - name: Align package versions
+        shell: bash
+        run: node scripts/update-release-package-versions.ts "${{ needs.init_release.outputs.version }}"
+
+      - name: Build JS bundle
+        shell: bash
+        run: vp run build:desktop
+
+      - name: Package Windows Desktop (NSIS exe)
+        shell: bash
+        run: |
+          node scripts/build-desktop-artifact.ts \
+            --platform win \
+            --target nsis \
+            --arch x64 \
+            --build-version "${{ needs.init_release.outputs.version }}" \
+            --skip-build \
+            --verbose
+
+      - name: Upload Windows Assets to Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_GITHUB_TOKEN || secrets.GH_TOKEN || github.token }}
+        run: |
+          shopt -s nullglob
+          cd release
+          files=(*.exe *win*.yml latest.yml *.blockmap)
+          if [ ${#files[@]} -gt 0 ]; then
+            sha256sum "${files[@]}" > SHA256SUMS-windows.txt
+            gh release upload "${{ needs.init_release.outputs.tag }}" "${files[@]}" SHA256SUMS-windows.txt \
+              --repo soumyachk101/SwarmCode-Dessktop-Release \
+              --clobber
+          else
+            echo "No Windows release files found in release directory!" && exit 1
+          fi

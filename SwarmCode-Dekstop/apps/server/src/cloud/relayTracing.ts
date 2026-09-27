@@ -1,0 +1,21 @@
+import { makeRelayClientTracingLayer } from "@swarmcode/shared/relayTracing";
+
+import { resolveRelayClientTracingConfig } from "./publicConfig.ts";
+
+const relayClientTracingConfig = resolveRelayClientTracingConfig();
+
+export const headlessRelayClientTracingLayer = makeRelayClientTracingLayer(
+  relayClientTracingConfig,
+  {
+    serviceName: "swarmcode-server",
+    runtime: "node",
+    client: "headless-cli",
+  },
+);
+
+export const serverRelayBrokerTracingLayer = makeRelayClientTracingLayer(relayClientTracingConfig, {
+  serviceName: "swarmcode-server",
+  runtime: "node",
+  client: "environment-server",
+  component: "relay-broker",
+});
