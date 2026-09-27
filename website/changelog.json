@@ -1,6 +1,29 @@
 {
-  "generated_at": "2026-09-27T02:00:00.000000+00:00",
+  "generated_at": "2026-09-27T10:50:00.000000+00:00",
   "releases": [
+    {
+      "version": "1.8.10",
+      "date": "2026-09-27",
+      "platform": "mac",
+      "summary": "Swarm Code 1.8.10 resolves critical Model Context Protocol (MCP) connectivity issues across remote and local servers, brings full Server-Sent Events (SSE) streaming support, stabilizes macOS Keychain secret handling, and adds automatic GitHub CLI authentication integration. Apple silicon, macOS 26 or later.",
+      "sections": [
+        {
+          "title": "Bug fixes",
+          "items": [
+            "Remote MCP Server Streaming: Implemented real-time Server-Sent Events (SSE / `text/event-stream`) streaming in `MCPWire`, resolving hangs and HTTP 400/404 timeouts when connecting to GitHub Copilot MCP and remote endpoints.",
+            "MCP Keychain Access: Modernized secret credential storage with unified `APIKeychain`, eliminating authorization lock failures that caused stored tokens to return empty and break server connections.",
+            "Stdio Process Lifecycle: Fixed child process identification and cleanup in `StdioProcess` and `MCPHub`, preventing local stdio MCP servers from deadlocking or becoming unresponsive."
+          ]
+        },
+        {
+          "title": "Refinements",
+          "items": [
+            "Automatic GitHub Authentication: Integrated system-level GitHub CLI (`gh auth token`) and environment credential resolution so GitHub MCP can connect with zero manual token configuration."
+          ]
+        }
+      ],
+      "thanks": []
+    },
     {
       "version": "1.8.9",
       "date": "2026-09-27",
