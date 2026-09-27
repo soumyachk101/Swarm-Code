@@ -31,9 +31,10 @@ final class MCPSetupPanel {
         let content = MCPSetupPanelView(entry: entry, guide: guide, model: model) { [weak self] in self?.close() }
             .presentedChrome()
             .environment(model)
-        let height = NSHostingView(rootView: content.frame(width: 400)).fittingSize.height.rounded(.up)
+        let host = NSHostingController(rootView: content)
         let panel = self.panel ?? makePanel()
-        panel.contentViewController = NSHostingController(rootView: content)
+        panel.contentViewController = host
+        let height = host.view.fittingSize.height.rounded(.up)
         panel.setContentSize(NSSize(width: 400, height: max(height, 100)))
         if let visible = NSScreen.main?.visibleFrame {
             panel.setFrameOrigin(NSPoint(x: visible.maxX - 400 - 24, y: visible.maxY - panel.frame.height - 24))

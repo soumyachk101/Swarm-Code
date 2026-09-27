@@ -18,6 +18,7 @@ public enum GitHubAuth {
 
     @discardableResult
     public static func setCustomToken(_ token: String) -> Bool {
+        invalidateCache()
         let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
             deleteKeychain()
@@ -34,6 +35,31 @@ public enum GitHubAuth {
         }
     }
 
+    private enum CLISource {
+        case gh
+        case git
+    }
+
+    private static let cacheLock = NSLock()
+    nonisolated(unsafe) private static var cachedCLIToken: String?
+    nonisolated(unsafe) private static var cachedCLISource: CLISource?
+    nonisolated(unsafe) private static var lastCLICheck: Date?
+    private static let cacheTTL: TimeInterval = 300
+
+    public static func invalidateCache() {
+        cacheLock.lock()
+        cachedCLIToken = nil
+        cachedCLISource = nil
+        lastCLICheck = nil
+        cacheLock.unlock()
+    }
+
+    public static func warmCache() {
+        Task.detached(priority: .utility) {
+            _ = resolveToken()
+        }
+    }
+
     /// Resolves token: Custom token > Environment variables > gh CLI > git credential fill
     public static func resolveToken() -> String? {
         if let custom = customToken(), !custom.isEmpty {
@@ -42,13 +68,35 @@ public enum GitHubAuth {
         if let env = ProcessInfo.processInfo.environment["GITHUB_TOKEN"] ?? ProcessInfo.processInfo.environment["GH_TOKEN"], !env.isEmpty {
             return env
         }
+
+        cacheLock.lock()
+        if let last = lastCLICheck, Date().timeIntervalSince(last) < cacheTTL {
+            let cached = cachedCLIToken
+            cacheLock.unlock()
+            return cached
+        }
+        cacheLock.unlock()
+
+        let source: CLISource?
+        let token: String?
         if let gh = resolveFromGHCLI(), !gh.isEmpty {
-            return gh
+            token = gh
+            source = .gh
+        } else if let git = resolveFromGitCredential(), !git.isEmpty {
+            token = git
+            source = .git
+        } else {
+            token = nil
+            source = nil
         }
-        if let git = resolveFromGitCredential(), !git.isEmpty {
-            return git
-        }
-        return nil
+
+        cacheLock.lock()
+        cachedCLIToken = token
+        cachedCLISource = source
+        lastCLICheck = Date()
+        cacheLock.unlock()
+
+        return token
     }
 
     /// Short label indicating where the active token came from (for Settings display).
@@ -59,64 +107,81 @@ public enum GitHubAuth {
         if let env = ProcessInfo.processInfo.environment["GITHUB_TOKEN"] ?? ProcessInfo.processInfo.environment["GH_TOKEN"], !env.isEmpty {
             return "Environment variable"
         }
-        if let gh = resolveFromGHCLI(), !gh.isEmpty {
-            return "GitHub CLI (gh)"
-        }
-        if let git = resolveFromGitCredential(), !git.isEmpty {
+        guard let token = resolveToken(), !token.isEmpty else { return nil }
+        cacheLock.lock()
+        let source = cachedCLISource
+        cacheLock.unlock()
+        if source == .git {
             return "Git credentials"
         }
-        return nil
+        return "GitHub CLI (gh)"
+    }
+
+    /// Runs a CLI process safely on a background thread so `waitUntilExit` does not pump
+    /// the main thread's NSRunLoop (which triggers re-entrant SwiftUI layout and AttributeGraph crashes).
+    private static func runCLIProcess(executable: String, arguments: [String], input: Data? = nil, timeout: TimeInterval = 3.0) -> (status: Int32, stdout: Data)? {
+        let task = { () -> (status: Int32, stdout: Data)? in
+            let proc = Process()
+            proc.executableURL = URL(filePath: executable)
+            proc.arguments = arguments
+            let outPipe = Pipe()
+            proc.standardOutput = outPipe
+            proc.standardError = Pipe()
+            let inPipe = Pipe()
+            if input != nil {
+                proc.standardInput = inPipe
+            }
+            do {
+                try proc.run()
+                if let input {
+                    try inPipe.fileHandleForWriting.write(contentsOf: input)
+                    try inPipe.fileHandleForWriting.close()
+                }
+                let deadline = Date().addingTimeInterval(timeout)
+                while proc.isRunning && Date() < deadline {
+                    Thread.sleep(forTimeInterval: 0.05)
+                }
+                if proc.isRunning {
+                    proc.terminate()
+                    return nil
+                }
+                let data = outPipe.fileHandleForReading.readDataToEndOfFile()
+                return (proc.terminationStatus, data)
+            } catch {
+                return nil
+            }
+        }
+
+        if Thread.isMainThread {
+            return DispatchQueue.global(qos: .userInitiated).sync(execute: task)
+        } else {
+            return task()
+        }
     }
 
     private static func resolveFromGHCLI() -> String? {
         let paths = ["/opt/homebrew/bin/gh", "/usr/local/bin/gh", "/usr/bin/gh"]
         guard let exe = paths.first(where: { FileManager.default.fileExists(atPath: $0) }) else { return nil }
-        let proc = Process()
-        proc.executableURL = URL(filePath: exe)
-        proc.arguments = ["auth", "token"]
-        let pipe = Pipe()
-        proc.standardOutput = pipe
-        proc.standardError = Pipe()
-        do {
-            try proc.run()
-            proc.waitUntilExit()
-            if proc.terminationStatus == 0 {
-                let data = pipe.fileHandleForReading.readDataToEndOfFile()
-                if let str = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines), !str.isEmpty {
-                    return str
-                }
-            }
-        } catch {}
+        guard let result = runCLIProcess(executable: exe, arguments: ["auth", "token"], timeout: 3.0),
+              result.status == 0 else { return nil }
+        if let str = String(data: result.stdout, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines), !str.isEmpty {
+            return str
+        }
         return nil
     }
 
     private static func resolveFromGitCredential() -> String? {
-        let proc = Process()
-        proc.executableURL = URL(filePath: "/usr/bin/git")
-        proc.arguments = ["credential", "fill"]
-        let inPipe = Pipe()
-        let outPipe = Pipe()
-        proc.standardInput = inPipe
-        proc.standardOutput = outPipe
-        proc.standardError = Pipe()
         guard let inData = "protocol=https\nhost=github.com\n\n".data(using: .utf8) else { return nil }
-        do {
-            try proc.run()
-            try inPipe.fileHandleForWriting.write(contentsOf: inData)
-            try inPipe.fileHandleForWriting.close()
-            proc.waitUntilExit()
-            if proc.terminationStatus == 0 {
-                let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
-                if let output = String(data: outData, encoding: .utf8) {
-                    for line in output.components(separatedBy: "\n") {
-                        if line.hasPrefix("password=") {
-                            let pass = String(line.dropFirst("password=".count)).trimmingCharacters(in: .whitespacesAndNewlines)
-                            if !pass.isEmpty { return pass }
-                        }
-                    }
+        guard let result = runCLIProcess(executable: "/usr/bin/git", arguments: ["credential", "fill"], input: inData, timeout: 3.0),
+              result.status == 0 else { return nil }
+        if let output = String(data: result.stdout, encoding: .utf8) {
+            for line in output.components(separatedBy: "\n") {
+                if line.hasPrefix("password=") {
+                    let pass = String(line.dropFirst("password=".count)).trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !pass.isEmpty { return pass }
                 }
             }
-        } catch {}
+        }
         return nil
     }
 

@@ -19,9 +19,10 @@ final class MCPKeyPanel {
         let content = MCPKeyPanelView(entry: entry, model: model) { [weak self] in self?.close() }
             .presentedChrome()
             .environment(model)
-        let height = NSHostingView(rootView: content.frame(width: 380)).fittingSize.height.rounded(.up)
+        let host = NSHostingController(rootView: content)
         let panel = self.panel ?? makePanel()
-        panel.contentViewController = NSHostingController(rootView: content)
+        panel.contentViewController = host
+        let height = host.view.fittingSize.height.rounded(.up)
         panel.setContentSize(NSSize(width: 380, height: max(height, 100)))
         if let visible = NSScreen.main?.visibleFrame {
             panel.setFrameOrigin(NSPoint(x: visible.maxX - 380 - 24, y: visible.maxY - panel.frame.height - 24))

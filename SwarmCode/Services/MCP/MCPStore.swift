@@ -25,6 +25,7 @@ final class MCPStore {
         // reach signed-in servers through the proxy.
         MCPProxy.shared.start()
         exportAll()
+        GitHubAuth.warmCache()
     }
 
     // MARK: Reading
