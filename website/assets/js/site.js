@@ -321,8 +321,8 @@
     if (!btn || !cfg) return;
     btn.href = cfg.url;
     if (textEl) textEl.textContent = cfg.text;
-    var iconUse = btn.querySelector("use");
-    if (iconUse) iconUse.setAttribute("href", cfg.icon);
+    var iconUses = btn.querySelectorAll("use");
+    iconUses.forEach(function (u) { u.setAttribute("href", cfg.icon); });
     btn.setAttribute("aria-label", cfg.text);
   }
 
@@ -380,6 +380,7 @@
       updateCtaButton(document.getElementById("hero-download-btn"), document.getElementById("hero-download-text"), cfg);
       updateCtaButton(document.getElementById("outro-download-btn"), document.getElementById("outro-download-text"), cfg);
       updateCtaButton(document.getElementById("footer-download-btn"), document.getElementById("footer-download-text"), cfg);
+      updateCtaButton(document.getElementById("nav-download-btn"), null, cfg);
 
       updatePlatformChips(os);
       selectPlatform(os, false);

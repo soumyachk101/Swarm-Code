@@ -157,7 +157,11 @@
     if (!platform) return null;
     var badge = document.createElement("span");
     badge.className = "changelog-entry__channel changelog-entry__channel--platform";
-    badge.textContent = platform === "mac" ? "macOS" : (platform === "windows, linux" ? "Windows & Linux" : platform);
+    if (platform === "mac") badge.textContent = "macOS";
+    else if (platform === "windows, linux" || platform === "desktop") badge.textContent = "Windows & Linux";
+    else if (platform === "windows") badge.textContent = "Windows";
+    else if (platform === "linux") badge.textContent = "Linux";
+    else badge.textContent = platform;
     return badge;
   }
 
