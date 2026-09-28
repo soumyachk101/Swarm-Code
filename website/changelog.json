@@ -1,6 +1,29 @@
 {
-  "generated_at": "2026-09-27T13:46:00.000000+00:00",
+  "generated_at": "2026-09-28T07:40:00.000000+00:00",
   "releases": [
+    {
+      "version": "1.0.3",
+      "date": "2026-09-28",
+      "platform": "windows, linux",
+      "summary": "Swarm Code Desktop 1.0.3 brings full Model Context Protocol (MCP) server management, custom MCP configuration modal, SSH credential input, and cross-platform UI refinements to Windows and Linux. 64-bit x64 architecture.",
+      "sections": [
+        {
+          "title": "Features & UI",
+          "items": [
+            "Model Context Protocol (MCP) Management: Added dedicated MCP server status, custom server configuration modal, and provider connectivity UI.",
+            "SSH Integration: Added support for secure SSH credential input and interactive server prompts."
+          ]
+        },
+        {
+          "title": "Packaging",
+          "items": [
+            "Cross-Platform Binaries: Packaged and verified standalone Windows x64 installer (`Swarm-Code-1.0.3-x64.exe`), Linux universal AppImage (`Swarm-Code-1.0.3-x86_64.AppImage`), and Debian package (`Swarm-Code-1.0.3-amd64.deb`).",
+            "Auto-Update Feeds: Published release metadata and checksum manifests to `SwarmCode-Dessktop-Release`."
+          ]
+        }
+      ],
+      "thanks": []
+    },
     {
       "version": "1.8.11",
       "date": "2026-09-27",
