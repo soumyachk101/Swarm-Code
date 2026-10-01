@@ -315,7 +315,7 @@ private actor MCPClient {
         if !initialized {
             let id = nextID
             nextID += 1
-            let posted = try await post(url: url, headers: headers, payload: MCPWire.request(id: id, method: "initialize", params: MCPWire.initializeParams()), id: id, timeout: 60)
+            let posted = try await post(url: url, headers: headers, payload: MCPWire.request(id: id, method: "initialize", params: MCPWire.initializeParams(version: MCPWire.protocolVersion(for: url))), id: id, timeout: 60)
             guard let body = posted.body else {
                 throw MCPHubError.server("The server sent something unexpected: empty reply.")
             }

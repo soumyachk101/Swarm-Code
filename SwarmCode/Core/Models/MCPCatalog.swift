@@ -174,9 +174,13 @@ enum MCPCatalog {
             category: .search,
             asset: "mcp-exa",
             colorValue: 0x1F4FFF,
-            transport: .oauth(url: "https://mcp.exa.ai/mcp"),
+            transport: .http(url: "https://mcp.exa.ai/mcp", headers: ["x-api-key": "{key}"]),
+            fields: [
+                MCPField(key: "key", label: "API key", placeholder: "Optional API key", kind: .secret, help: "Optional. Raises the rate limit", isRequired: false)
+            ],
             docsURL: "https://github.com/exa-labs/exa-mcp-server",
-            sampleTools: ["web_search_exa", "web_fetch_exa", "agent_run"]
+            sampleTools: ["web_search_exa", "web_fetch_exa"],
+            keysURL: "https://dashboard.exa.ai/api-keys"
         ),
         MCPCatalogEntry(
             id: "firecrawl",

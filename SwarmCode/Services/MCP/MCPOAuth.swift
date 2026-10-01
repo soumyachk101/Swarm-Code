@@ -277,6 +277,36 @@ enum MCPOAuth {
             }
             if metadataURL != nil, scopesFromChallenge != nil { break }
         }
+        if metadataURL == nil {
+            var postReq = URLRequest(url: requestURL, timeoutInterval: 30)
+            postReq.httpMethod = "POST"
+            postReq.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            postReq.setValue("application/json, text/event-stream", forHTTPHeaderField: "Accept")
+            postReq.httpBody = Data("{}".utf8)
+            if let (_, postResp) = try? await URLSession.shared.data(for: postReq),
+               let postHTTP = postResp as? HTTPURLResponse {
+                var postChallenges: [String] = []
+                for (key, value) in postHTTP.allHeaderFields {
+                    guard let name = key as? String,
+                          name.caseInsensitiveCompare("WWW-Authenticate") == .orderedSame
+                    else { continue }
+                    if let text = value as? String {
+                        postChallenges.append(text)
+                    } else if let parts = value as? [String] {
+                        postChallenges.append(contentsOf: parts)
+                    }
+                }
+                for challenge in postChallenges {
+                    if metadataURL == nil, let found = resourceMetadataURL(from: challenge) {
+                        metadataURL = found
+                    }
+                    if scopesFromChallenge == nil, let found = challengeScopes(from: challenge) {
+                        scopesFromChallenge = found
+                    }
+                    if metadataURL != nil, scopesFromChallenge != nil { break }
+                }
+            }
+        }
         _ = data
         return (metadataURL, scopesFromChallenge)
     }

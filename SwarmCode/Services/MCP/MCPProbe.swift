@@ -155,8 +155,16 @@ enum MCPProbe {
                 return posted.body
             } catch let error as MCPHTTPError where (error.status == 401 || error.status == 403) && server.oauthUpstream != nil {
                 let status = error.status, body = error.body
-                if status == 403, body.localizedCaseInsensitiveContains("MCP server disabled") {
-                    throw MCPProbeError.needsSetup(Self.gitLabServerDisabled(upstream: server.oauthUpstream ?? urlString))
+                let upstream = server.oauthUpstream ?? urlString
+                if status == 403 {
+                    if Self.isGitLabMCP(upstream)
+                        || body.localizedCaseInsensitiveContains("MCP server disabled")
+                        || body.localizedCaseInsensitiveContains("not enabled")
+                        || body.localizedCaseInsensitiveContains("MCP server not enabled") {
+                        throw MCPProbeError.needsSetup(Self.gitLabServerDisabled(upstream: upstream))
+                    }
+                    guard let s = status else { throw MCPProbeError.malformed("invalid reply") }
+                    throw MCPProbeError.http(status: s, body: body)
                 }
                 throw MCPProbeError.unauthorizedOAuth
             } catch let error as MCPHTTPError where error.status == 404 && server.oauthUpstream != nil {
@@ -181,7 +189,9 @@ enum MCPProbe {
             return body
         }
 
-        let initReply = try await nearest(post(MCPWire.request(id: 1, method: "initialize", params: MCPWire.initializeParams()), id: 1))
+        let upstream = server.oauthUpstream ?? urlString
+        let proto = MCPWire.protocolVersion(for: URL(string: upstream) ?? url)
+        let initReply = try await nearest(post(MCPWire.request(id: 1, method: "initialize", params: MCPWire.initializeParams(version: proto)), id: 1))
         let initResult = initReply["result"]
         guard initResult?.object != nil else { throw MCPProbeError.malformed("missing result") }
         let serverName = initResult?["serverInfo"]?["name"]?.string
@@ -220,11 +230,11 @@ enum MCPProbe {
         }()
         return MCPSetupGuide(
             title: "Turn on GitLab's MCP server",
-            reason: "You're signed in, but GitLab keeps its MCP server off until a group owner turns it on. Until then, the address answers not found.",
+            reason: "You're signed in, but GitLab keeps its MCP server disabled until enabled on a top-level group.",
             steps: [
                 "Open your groups and pick the top-level group your projects live in",
                 "Go to Settings › General and expand Permissions and group features",
-                "Under MCP client access, tick Allow connection to GitLab and save",
+                "Under Model Context Protocol (MCP), check Allow connection to GitLab MCP server and save",
                 "Come back here and press Check again",
             ],
             pageLabel: "Open my groups",

@@ -334,7 +334,7 @@ final class MCPStore {
                     MCPOAuth.signOut(serverID: entry.id)
                     MCPProxy.shared.unregister(serverID: entry.id)
                     result = try await probeOnce(entry, resolved: resolved)
-                } catch MCPProbeError.http(let status, _) where resolved.oauthUpstream != nil && (status == 401 || status == 403) {
+                } catch MCPProbeError.http(let status, _) where resolved.oauthUpstream != nil && status == 401 {
                     try Task.checkCancellation()
                     MCPOAuth.signOut(serverID: entry.id)
                     MCPProxy.shared.unregister(serverID: entry.id)

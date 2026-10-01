@@ -5,10 +5,20 @@ import Synchronization
 /// message with a matching id, so a stream the server holds open doesn't hang it.
 enum MCPWire {
     nonisolated static let protocolVersion = "2024-11-05"
+    nonisolated static let modernProtocolVersion = "2025-11-25"
 
-    nonisolated static func initializeParams() -> JSONValue {
+    nonisolated static func protocolVersion(for url: URL?) -> String {
+        guard let url else { return protocolVersion }
+        let text = url.absoluteString.lowercased()
+        if text.contains("gitlab") || text.contains("/api/v4/mcp") {
+            return modernProtocolVersion
+        }
+        return protocolVersion
+    }
+
+    nonisolated static func initializeParams(version: String? = nil) -> JSONValue {
         .object([
-            "protocolVersion": .string(protocolVersion),
+            "protocolVersion": .string(version ?? protocolVersion),
             "capabilities": .object([:]),
             "clientInfo": .object(["name": .string("Swarm Code"), "version": .string("1.0")]),
         ])
@@ -66,7 +76,8 @@ enum MCPWire {
         for (field, value) in headers { request.setValue(value, forHTTPHeaderField: field) }
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json, text/event-stream", forHTTPHeaderField: "Accept")
-        request.setValue(protocolVersion, forHTTPHeaderField: "MCP-Protocol-Version")
+        let proto = headers["MCP-Protocol-Version"] ?? headers["mcp-protocol-version"] ?? protocolVersion(for: url)
+        request.setValue(proto, forHTTPHeaderField: "MCP-Protocol-Version")
         if let sessionID { request.setValue(sessionID, forHTTPHeaderField: "Mcp-Session-Id") }
 
         let (bytes, response) = try await URLSession.shared.bytes(for: request)
