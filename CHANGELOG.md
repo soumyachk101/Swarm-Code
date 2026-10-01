@@ -4,6 +4,21 @@ All notable changes to Swarm Code are documented here, newest first. The format 
 
 `scripts/publish_release.sh` reads the section whose heading matches the version in `project.yml` (for example `## [1.5.4] - 2026-09-17`) and publishes it as the GitLab release notes, which Settings › About shows as its New features / Bug fixes / Refinements cards. `scripts/build_changelog.py` builds `website/changelog.json` for the site from the same sections. Work that has merged but not shipped sits under `## [Unreleased]`, which both scripts skip; the next release renames that heading to its version and date. A `### Thanks` heading under a version names every outside contributor whose merge request shipped in it, in the form `- Name (@gitlab-handle): what they did (!MR).`; `python3 scripts/release_credits.py` prints the block for the changes since the previous tag, and publishing stops until every contributor is named.
 
+## [1.8.13] - 2026-10-01
+
+Swarm Code 1.8.13 resolves GitLab MCP OAuth rejection loops and group permission setup guidance, implements MCP protocol version negotiation (2025-11-25) for GitLab, expands OAuth discovery to POST-only servers like Tavily and Resend, and upgrades Exa Search to direct HTTP transport. Apple silicon, macOS 26 or later.
+
+### Bug fixes
+- GitLab OAuth 403 & Sign-in Loop: Resolved a bug where GitLab's "MCP server not enabled for any of your groups" 403 response was treated as unauthorized OAuth, purging valid credentials and causing a continuous "Sign-in was rejected" loop. Swarm Code now preserves the OAuth token, marks the connection as requiring setup, and provides direct instructions to enable group-level MCP access.
+- Safe OAuth Credential Retention: Updated `MCPStore` so only genuine HTTP 401 Unauthorized responses trigger credential sign-out, preventing permission or policy denials (403) from wiping stored Keychain credentials.
+- Exa Search MCP Transport: Reconfigured Exa MCP from unsupported OAuth to direct HTTP transport (`https://mcp.exa.ai/mcp`) with optional API key support, enabling instant, error-free web search capabilities.
+- OAuth Discovery POST Fallback: Added automatic HTTP POST fallback in `MCPOAuth.protectedResourceMetadataURL` when endpoints return HTTP 405 to GET requests, enabling seamless OAuth discovery for servers such as Tavily and Resend.
+
+### Refinements
+- Protocol Version Negotiation: Added dynamic protocol version selection in `MCPWire` and `MCPProbe`, negotiating `2025-11-25` for GitLab while preserving `2024-11-05` across other catalog servers to avoid version mismatch errors.
+- GitLab Setup Guidance: Clarified instructions in `MCPSetupGuide` guiding users directly to Group Settings › General › Permissions and group features › Model Context Protocol (MCP).
+
+
 ## [1.8.12] - 2026-10-01
 
 Swarm Code 1.8.12 fixes critical MCP proxy routing and subpath forwarding, chunked HTTP request handling, empty header placeholder dropping, Figma personal access token authentication, asynchronous login shell environment loading, and robust multi-tier Codex MCP recovery. Apple silicon, macOS 26 or later.
