@@ -4,6 +4,50 @@ All notable changes to Swarm Code are documented here, newest first. The format 
 
 `scripts/publish_release.sh` reads the section whose heading matches the version in `project.yml` (for example `## [1.5.4] - 2026-09-17`) and publishes it as the GitLab release notes, which Settings › About shows as its New features / Bug fixes / Refinements cards. `scripts/build_changelog.py` builds `website/changelog.json` for the site from the same sections. Work that has merged but not shipped sits under `## [Unreleased]`, which both scripts skip; the next release renames that heading to its version and date. A `### Thanks` heading under a version names every outside contributor whose merge request shipped in it, in the form `- Name (@gitlab-handle): what they did (!MR).`; `python3 scripts/release_credits.py` prints the block for the changes since the previous tag, and publishing stops until every contributor is named.
 
+## [1.8.12] - 2026-10-01
+
+Swarm Code 1.8.12 fixes critical MCP proxy routing and subpath forwarding, chunked HTTP request handling, empty header placeholder dropping, Figma personal access token authentication, asynchronous login shell environment loading, and robust multi-tier Codex MCP recovery. Apple silicon, macOS 26 or later.
+
+### Bug fixes
+- MCP Proxy Subpath & Query Routing: Fixed a 502 Bad Gateway error caused by strict path matching in MCPProxy. The proxy now accurately forwards arbitrary subpaths and query strings to upstream servers.
+- Chunked Request Decoding: Added progressive HTTP/1.1 chunked transfer-encoding decoding to MCPProxy, eliminating 411 Length Required errors with streaming client libraries.
+- Empty Header & Token Sanitization: Sanitized resolved headers in MCPCatalogEntry+Resolve to cleanly drop unset optional placeholders (such as {key} in Context7) and empty Bearer headers rather than sending malformed credentials.
+- Figma Token Authentication: Replaced unsupported dynamic OAuth registration on Figma with direct personal access token support (X-Figma-Token and Authorization), matching official Figma API standards.
+- Codex Session Resilience: Updated CodexSession and MCPProviderConfig to validate server transports before writing and gracefully fallback to local stdio servers if a remote MCP endpoint is temporarily unreachable.
+- Asynchronous Environment Initialization: Ensured LoginEnvironment.load() is fully awaited prior to binary resolution in MCPProbe and MCPHub, preventing false command missing errors for npx, uvx, and custom tools on startup.
+
+### Refinements
+- Protocol Standardization: Aligned default protocol version to official Model Context Protocol release (2024-11-05) across MCPWire and JavaScript bridge source.
+- OAuth Discovery Compatibility: Expanded MCPOAuth protected resource metadata detection to accept HTTP 403 and 405 responses containing WWW-Authenticate challenge headers.
+- Extended Shell Environment Timeout: Increased login environment read timeout from 8s to 15s to accommodate comprehensive user shells with heavy zsh/nvm/conda configurations.
+
+
+## [1.8.11] - 2026-09-27
+
+Swarm Code 1.8.11 fixes a critical crash when connecting to MCP servers, shifts credential resolution off the Main Thread with safety timeouts, and adds thread-safe token caching. Apple silicon, macOS 26 or later.
+
+### Bug fixes
+- Fixed MCP Connection Crash: Resolved a fatal AttributeGraph re-entrancy crash (AG::precondition_failure) triggered by synchronous runloop pumping when connecting to MCP servers like GitHub.
+- Non-Blocking Credential Resolution: Shifted external CLI subprocess execution (gh auth token / git credential fill) to background queues with a 3-second safety timeout, preventing Main Thread deadlocks and UI freezes.
+- MCP Panel Sizing: Streamlined NSHostingController presentation in floating MCP key and setup panels, eliminating redundant view hierarchy allocations during presentation.
+
+### Refinements
+- Thread-Safe Credential Caching: Added in-memory token caching with instant TTL lookup and startup cache warming in MCPStore, eliminating repetitive CLI process spawning during view updates.
+
+
+## [1.8.10] - 2026-09-27
+
+Swarm Code 1.8.10 resolves critical Model Context Protocol (MCP) connectivity issues across remote and local servers, brings full Server-Sent Events (SSE) streaming support, stabilizes macOS Keychain secret handling, and adds automatic GitHub CLI authentication integration. Apple silicon, macOS 26 or later.
+
+### Bug fixes
+- Remote MCP Server Streaming: Implemented real-time Server-Sent Events (SSE / text/event-stream) streaming in MCPWire, resolving hangs and HTTP 400/404 timeouts when connecting to GitHub Copilot MCP and remote endpoints.
+- MCP Keychain Access: Modernized secret credential storage with unified APIKeychain, eliminating authorization lock failures that caused stored tokens to return empty and break server connections.
+- Stdio Process Lifecycle: Fixed child process identification and cleanup in StdioProcess and MCPHub, preventing local stdio MCP servers from deadlocking or becoming unresponsive.
+
+### Refinements
+- Automatic GitHub Authentication: Integrated system-level GitHub CLI (gh auth token) and environment credential resolution so GitHub MCP can connect with zero manual token configuration.
+
+
 ## [1.8.9] - 2026-09-27
 
 Swarm Code 1.8.9 cleans up installer window branding by regenerating the official macOS DMG installer background with authentic Swarm Code typography, purging legacy Droppy Code artwork, and integrating cross-platform desktop monorepo updates. Apple silicon, macOS 26 or later.

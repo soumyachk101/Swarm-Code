@@ -1,24 +1,29 @@
 {
-  "generated_at": "2026-09-28T07:40:00.000000+00:00",
+  "generated_at": "2026-10-01T10:45:02.721402+00:00",
   "releases": [
     {
-      "version": "1.0.3",
-      "date": "2026-09-28",
-      "platform": "windows, linux",
-      "summary": "Swarm Code Desktop 1.0.3 brings full Model Context Protocol (MCP) server management, custom MCP configuration modal, SSH credential input, and cross-platform UI refinements to Windows and Linux. 64-bit x64 architecture.",
+      "version": "1.8.12",
+      "date": "2026-10-01",
+      "platform": "mac",
+      "summary": "Swarm Code 1.8.12 fixes critical MCP proxy routing and subpath forwarding, chunked HTTP request handling, empty header placeholder dropping, Figma personal access token authentication, asynchronous login shell environment loading, and robust multi-tier Codex MCP recovery. Apple silicon, macOS 26 or later.",
       "sections": [
         {
-          "title": "Features & UI",
+          "title": "Bug fixes",
           "items": [
-            "Model Context Protocol (MCP) Management: Added dedicated MCP server status, custom server configuration modal, and provider connectivity UI.",
-            "SSH Integration: Added support for secure SSH credential input and interactive server prompts."
+            "MCP Proxy Subpath & Query Routing: Fixed a 502 Bad Gateway error caused by strict path matching in MCPProxy. The proxy now accurately forwards arbitrary subpaths and query strings to upstream servers.",
+            "Chunked Request Decoding: Added progressive HTTP/1.1 chunked transfer-encoding decoding to MCPProxy, eliminating 411 Length Required errors with streaming client libraries.",
+            "Empty Header & Token Sanitization: Sanitized resolved headers in MCPCatalogEntry+Resolve to cleanly drop unset optional placeholders (such as {key} in Context7) and empty Bearer headers rather than sending malformed credentials.",
+            "Figma Token Authentication: Replaced unsupported dynamic OAuth registration on Figma with direct personal access token support (X-Figma-Token and Authorization), matching official Figma API standards.",
+            "Codex Session Resilience: Updated CodexSession and MCPProviderConfig to validate server transports before writing and gracefully fallback to local stdio servers if a remote MCP endpoint is temporarily unreachable.",
+            "Asynchronous Environment Initialization: Ensured LoginEnvironment.load() is fully awaited prior to binary resolution in MCPProbe and MCPHub, preventing false command missing errors for npx, uvx, and custom tools on startup."
           ]
         },
         {
-          "title": "Packaging",
+          "title": "Refinements",
           "items": [
-            "Cross-Platform Binaries: Packaged and verified standalone Windows x64 installer (`Swarm-Code-1.0.3-x64.exe`), Linux universal AppImage (`Swarm-Code-1.0.3-x86_64.AppImage`), and Debian package (`Swarm-Code-1.0.3-amd64.deb`).",
-            "Auto-Update Feeds: Published release metadata and checksum manifests to `SwarmCode-Dessktop-Release`."
+            "Protocol Standardization: Aligned default protocol version to official Model Context Protocol release (2024-11-05) across MCPWire and JavaScript bridge source.",
+            "OAuth Discovery Compatibility: Expanded MCPOAuth protected resource metadata detection to accept HTTP 403 and 405 responses containing WWW-Authenticate challenge headers.",
+            "Extended Shell Environment Timeout: Increased login environment read timeout from 8s to 15s to accommodate comprehensive user shells with heavy zsh/nvm/conda configurations."
           ]
         }
       ],
@@ -33,15 +38,15 @@
         {
           "title": "Bug fixes",
           "items": [
-            "Fixed MCP Connection Crash: Resolved a fatal AttributeGraph re-entrancy crash (`AG::precondition_failure`) triggered by synchronous runloop pumping when connecting to MCP servers like GitHub.",
-            "Non-Blocking Credential Resolution: Shifted external CLI subprocess execution (`gh auth token` / `git credential fill`) to background queues with a 3-second safety timeout, preventing Main Thread deadlocks and UI freezes.",
-            "MCP Panel Sizing: Streamlined `NSHostingController` presentation in floating MCP key and setup panels, eliminating redundant view hierarchy allocations during presentation."
+            "Fixed MCP Connection Crash: Resolved a fatal AttributeGraph re-entrancy crash (AG::preconditionfailure) triggered by synchronous runloop pumping when connecting to MCP servers like GitHub.",
+            "Non-Blocking Credential Resolution: Shifted external CLI subprocess execution (gh auth token / git credential fill) to background queues with a 3-second safety timeout, preventing Main Thread deadlocks and UI freezes.",
+            "MCP Panel Sizing: Streamlined NSHostingController presentation in floating MCP key and setup panels, eliminating redundant view hierarchy allocations during presentation."
           ]
         },
         {
           "title": "Refinements",
           "items": [
-            "Thread-Safe Credential Caching: Added in-memory token caching with instant TTL lookup and startup cache warming in `MCPStore`, eliminating repetitive CLI process spawning during view updates."
+            "Thread-Safe Credential Caching: Added in-memory token caching with instant TTL lookup and startup cache warming in MCPStore, eliminating repetitive CLI process spawning during view updates."
           ]
         }
       ],
@@ -56,15 +61,15 @@
         {
           "title": "Bug fixes",
           "items": [
-            "Remote MCP Server Streaming: Implemented real-time Server-Sent Events (SSE / `text/event-stream`) streaming in `MCPWire`, resolving hangs and HTTP 400/404 timeouts when connecting to GitHub Copilot MCP and remote endpoints.",
-            "MCP Keychain Access: Modernized secret credential storage with unified `APIKeychain`, eliminating authorization lock failures that caused stored tokens to return empty and break server connections.",
-            "Stdio Process Lifecycle: Fixed child process identification and cleanup in `StdioProcess` and `MCPHub`, preventing local stdio MCP servers from deadlocking or becoming unresponsive."
+            "Remote MCP Server Streaming: Implemented real-time Server-Sent Events (SSE / text/event-stream) streaming in MCPWire, resolving hangs and HTTP 400/404 timeouts when connecting to GitHub Copilot MCP and remote endpoints.",
+            "MCP Keychain Access: Modernized secret credential storage with unified APIKeychain, eliminating authorization lock failures that caused stored tokens to return empty and break server connections.",
+            "Stdio Process Lifecycle: Fixed child process identification and cleanup in StdioProcess and MCPHub, preventing local stdio MCP servers from deadlocking or becoming unresponsive."
           ]
         },
         {
           "title": "Refinements",
           "items": [
-            "Automatic GitHub Authentication: Integrated system-level GitHub CLI (`gh auth token`) and environment credential resolution so GitHub MCP can connect with zero manual token configuration."
+            "Automatic GitHub Authentication: Integrated system-level GitHub CLI (gh auth token) and environment credential resolution so GitHub MCP can connect with zero manual token configuration."
           ]
         }
       ],
@@ -88,53 +93,6 @@
           "items": [
             "Cross-Platform Monorepo: Integrated the modernized Swarm Code desktop monorepo and aligned Windows/Linux release channel documentation.",
             "HiDPI Installer Assets: Enhanced 1x and 2x retina installer art generation with pixel-perfect icon alignment and contrast."
-          ]
-        }
-      ],
-      "thanks": []
-    },
-    {
-      "version": "1.0.2",
-      "date": "2026-09-27",
-      "platform": "windows, linux",
-      "summary": "Swarm Code Desktop 1.0.2 fixes thread initialization crashes on Windows and Linux caused by schema decoding of hydraParentThreadId, improves projector stability, and refreshes cross-platform 64-bit packages. 64-bit x64 architecture.",
-      "sections": [
-        {
-          "title": "Bug fixes",
-          "items": [
-            "Thread Initialization Fix: Resolved a projector decode crash (Expected string | undefined at [\"hydraParentThreadId\"]) by updating the contracts schema to properly accept null values for standard threads without Hydra parent IDs.",
-            "Local Orchestration Runtime: Hardened thread and turn event projection handling across the desktop local server runtime."
-          ]
-        },
-        {
-          "title": "Packaging",
-          "items": [
-            "Multi-OS Desktop Binaries: Updated standalone Windows x64 NSIS installer (`Swarm-Code-1.0.2-x64.exe`), universal Linux x86_64 AppImage (`Swarm-Code-1.0.2-x86_64.AppImage`), and Debian/Ubuntu package (`Swarm-Code-1.0.2-amd64.deb`).",
-            "Auto-Update Streams: Refreshed checksums and update manifests on `SwarmCode-Dessktop-Release`."
-          ]
-        }
-      ],
-      "thanks": []
-    },
-    {
-      "version": "1.0.0",
-      "date": "2026-09-27",
-      "platform": "windows, linux",
-      "summary": "Swarm Code Desktop 1.0.0 brings official Windows and Linux support to the Swarm Code ecosystem. Packaged with electron-builder as standalone 64-bit Windows installers (.exe) and universal Linux binaries (.AppImage and .deb) with automated background update streams and multi-agent workflow parity.",
-      "sections": [
-        {
-          "title": "New features",
-          "items": [
-            "Native Windows Support: Complete Windows 10 & 11 (64-bit x64) desktop experience with native window controls, hardware acceleration, and integrated Git for Windows path discovery.",
-            "Universal Linux Packaging: Distributed as standalone universal x86_64 AppImage and Debian/Ubuntu .deb packages with system tray and notification support.",
-            "Automated Updates: Independent Windows and Linux release channel via GitHub Releases with built-in checksum verification and auto-updater feeds (`latest.yml` & `latest-linux.yml`).",
-            "Multi-Agent Workflow Parity: Full Hydra parallel coding teams, git worktrees, checkpoint rewinds, diff viewer, terminal per thread, and provider CLI integration (`codex`, `claude`, `copilot`, `pi`, `command-code`, etc.)."
-          ]
-        },
-        {
-          "title": "Updates",
-          "items": [
-            "Official Swarm Code Desktop Branding: Unified desktop artifact names (`Swarm-Code-1.0.0-x64.exe`, `Swarm-Code-1.0.0-x86_64.AppImage`, `Swarm-Code-1.0.0-amd64.deb`) published to `SwarmCode-Dessktop-Release`."
           ]
         }
       ],
