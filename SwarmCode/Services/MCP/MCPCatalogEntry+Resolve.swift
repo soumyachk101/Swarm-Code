@@ -16,11 +16,26 @@ extension MCPCatalogEntry {
         case .http(let url, let headers):
             server.url = fill(url)
             server.headers = headers.compactMapValues { rawHeader in
-                let filled = fill(rawHeader)
-                if rawHeader.contains("{token}") && (values["token"]?.isEmpty ?? true) {
+                for field in fields {
+                    let placeholder = "{\(field.key)}"
+                    if rawHeader.contains(placeholder) {
+                        let val = values[field.key]?.trimmingCharacters(in: .whitespacesAndNewlines)
+                        let def = field.defaultValue?.trimmingCharacters(in: .whitespacesAndNewlines)
+                        let effective = (val?.isEmpty == false) ? val : ((def?.isEmpty == false) ? def : nil)
+                        if effective == nil {
+                            return nil
+                        }
+                    }
+                }
+                let filled = fill(rawHeader).trimmingCharacters(in: .whitespacesAndNewlines)
+                if filled.contains("{") && filled.contains("}") {
                     return nil
                 }
-                return filled.isEmpty ? nil : filled
+                let lower = filled.lowercased()
+                if lower == "bearer" || lower == "bearer " || filled.isEmpty {
+                    return nil
+                }
+                return filled
             }
         case .oauth(let url):
             server.url = MCPProxy.url(for: id)

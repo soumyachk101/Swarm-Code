@@ -274,9 +274,16 @@ enum MCPCatalog {
             category: .work,
             asset: "mcp-figma",
             colorValue: 0xF24E1E,
-            transport: .oauth(url: "https://mcp.figma.com/mcp"),
+            transport: .http(url: "https://mcp.figma.com/mcp", headers: [
+                "X-Figma-Token": "{token}",
+                "Authorization": "Bearer {token}"
+            ]),
+            fields: [
+                MCPField(key: "token", label: "Personal access token", placeholder: "figd_…", kind: .secret, help: "Create a personal access token in Figma Settings → Security, then copy it")
+            ],
             docsURL: "https://help.figma.com/hc/en-us/articles/32132100833559",
-            sampleTools: ["get_design_context", "get_screenshot", "get_metadata"]
+            sampleTools: ["get_design_context", "get_screenshot", "get_metadata"],
+            keysURL: "https://www.figma.com/settings"
         ),
         MCPCatalogEntry(
             id: "sentry",

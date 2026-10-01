@@ -5,17 +5,19 @@ enum MCPProviderConfig {
         var entries: [String: JSONValue] = [:]
         for server in servers {
             if server.isRemote {
+                guard let url = server.url?.trimmingCharacters(in: .whitespacesAndNewlines), !url.isEmpty, URL(string: url) != nil else { continue }
                 var entry: [String: JSONValue] = [
                     "type": "http",
-                    "url": .string(server.url ?? ""),
+                    "url": .string(url),
                 ]
                 if !server.headers.isEmpty {
                     entry["headers"] = .object(server.headers.mapValues(JSONValue.string))
                 }
                 entries[server.id] = .object(entry)
             } else {
+                guard let command = server.command?.trimmingCharacters(in: .whitespacesAndNewlines), !command.isEmpty else { continue }
                 var entry: [String: JSONValue] = [
-                    "command": .string(server.command ?? ""),
+                    "command": .string(command),
                     "args": .array(server.args.map(JSONValue.string)),
                 ]
                 if !server.env.isEmpty {
@@ -31,14 +33,16 @@ enum MCPProviderConfig {
         var entries: [String: JSONValue] = [:]
         for server in servers {
             if server.isRemote {
-                var entry: [String: JSONValue] = ["url": .string(server.url ?? "")]
+                guard let url = server.url?.trimmingCharacters(in: .whitespacesAndNewlines), !url.isEmpty, URL(string: url) != nil else { continue }
+                var entry: [String: JSONValue] = ["url": .string(url)]
                 if !server.headers.isEmpty {
                     entry["http_headers"] = .object(server.headers.mapValues(JSONValue.string))
                 }
                 entries[server.id] = .object(entry)
             } else {
+                guard let command = server.command?.trimmingCharacters(in: .whitespacesAndNewlines), !command.isEmpty else { continue }
                 var entry: [String: JSONValue] = [
-                    "command": .string(server.command ?? ""),
+                    "command": .string(command),
                     "args": .array(server.args.map(JSONValue.string)),
                 ]
                 if !server.env.isEmpty {
@@ -54,16 +58,18 @@ enum MCPProviderConfig {
         var entries: [String: JSONValue] = [:]
         for server in servers {
             if server.isRemote {
+                guard let url = server.url?.trimmingCharacters(in: .whitespacesAndNewlines), !url.isEmpty, URL(string: url) != nil else { continue }
                 entries[server.id] = .object([
                     "type": "http",
-                    "url": .string(server.url ?? ""),
+                    "url": .string(url),
                     "headers": .object(server.headers.mapValues(JSONValue.string)),
                     "tools": .array([.string("*")]),
                 ])
             } else {
+                guard let command = server.command?.trimmingCharacters(in: .whitespacesAndNewlines), !command.isEmpty else { continue }
                 let entry: [String: JSONValue] = [
                     "type": "local",
-                    "command": .string(server.command ?? ""),
+                    "command": .string(command),
                     "args": .array(server.args.map(JSONValue.string)),
                     "env": .object(server.env.mapValues(JSONValue.string)),
                     "tools": .array([.string("*")]),
@@ -127,13 +133,15 @@ enum MCPProviderConfig {
         var entries: [String: JSONValue] = [:]
         for server in servers {
             if server.isRemote {
+                guard let url = server.url?.trimmingCharacters(in: .whitespacesAndNewlines), !url.isEmpty, URL(string: url) != nil else { continue }
                 entries[server.id] = .object([
-                    "httpUrl": .string(server.url ?? ""),
+                    "httpUrl": .string(url),
                     "headers": .object(server.headers.mapValues(JSONValue.string)),
                 ])
             } else {
+                guard let command = server.command?.trimmingCharacters(in: .whitespacesAndNewlines), !command.isEmpty else { continue }
                 var entry: [String: JSONValue] = [
-                    "command": .string(server.command ?? ""),
+                    "command": .string(command),
                     "args": .array(server.args.map(JSONValue.string)),
                 ]
                 if !server.env.isEmpty {

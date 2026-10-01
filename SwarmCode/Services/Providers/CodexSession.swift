@@ -108,6 +108,22 @@ final class CodexSession: ProviderSession {
         do {
             return try await connection.request(method, .object(params))
         } catch let error as RPCError where (error.message.contains("failed to load configuration") || error.message.contains("invalid transport")) && params["config"]?["mcp_servers"] != nil {
+            if case .object(let config) = params["config"],
+               case .object(let servers) = config["mcp_servers"] {
+                let localOnly = servers.filter { _, entry in
+                    entry["command"]?.string?.isEmpty == false
+                }
+                if !localOnly.isEmpty && localOnly.count < servers.count {
+                    var retried = params
+                    var newConfig = config
+                    newConfig["mcp_servers"] = .object(localOnly)
+                    retried["config"] = .object(newConfig)
+                    if let result = try? await connection.request(method, .object(retried)) {
+                        onEvent?(.notice(Notice(level: .warning, message: "Codex could not connect to some remote MCP servers; local servers remain active.")))
+                        return result
+                    }
+                }
+            }
             var retried = params
             if case .object(var config) = retried["config"] {
                 config["mcp_servers"] = nil

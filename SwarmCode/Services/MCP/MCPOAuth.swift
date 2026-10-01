@@ -253,7 +253,7 @@ enum MCPOAuth {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         guard let (data, response) = try? await URLSession.shared.data(for: request),
               let http = response as? HTTPURLResponse,
-              http.statusCode == 401
+              (http.statusCode == 401 || http.statusCode == 403 || http.statusCode == 405)
         else { return (nil, nil) }
         var challenges: [String] = []
         for (key, value) in http.allHeaderFields {

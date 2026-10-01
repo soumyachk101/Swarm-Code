@@ -13,7 +13,7 @@ enum MCPBridge {
     import fs from "node:fs";
     import { spawn } from "node:child_process";
 
-    const PROTOCOL_VERSION = "2025-06-18";
+    const PROTOCOL_VERSION = "2024-11-05";
     const CONNECT_TIMEOUT_MS = 15000;
 
     function configServers() {

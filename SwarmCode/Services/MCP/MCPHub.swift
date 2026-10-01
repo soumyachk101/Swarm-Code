@@ -277,6 +277,7 @@ private actor MCPClient {
     }
 
     private func startStdio(command: String, args: [String], env: [String: String]) async throws {
+        await LoginEnvironment.load()
         guard let executable = LoginEnvironment.which(command, in: LoginEnvironment.current) else {
             throw MCPHubError.server("\(command) isn't installed.")
         }

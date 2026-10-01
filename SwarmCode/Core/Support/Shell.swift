@@ -366,7 +366,7 @@ enum LoginEnvironment {
         let script = "printf '\(marker)'; /usr/bin/env -0; printf '\(marker)'"
         var environment = fallbackEnvironment
         let shell = URL(fileURLWithPath: userShell())
-        if let result = try? await Shell.run(shell, ["-l", "-i", "-c", script], environment: environment, timeout: 8) {
+        if let result = try? await Shell.run(shell, ["-l", "-i", "-c", script], environment: environment, timeout: 15) {
             let text = result.output
             if let start = text.range(of: marker),
                let end = text.range(of: marker, options: .backwards),

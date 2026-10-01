@@ -81,12 +81,13 @@ enum MCPProbe {
     // MARK: - Local servers over stdio
 
     private static func probeStdio(_ server: MCPResolvedServer) async throws -> MCPProbeResult {
+        await LoginEnvironment.load()
         let command = server.command ?? ""
         guard let executable = LoginEnvironment.which(command, in: LoginEnvironment.current) else {
             throw MCPProbeError.commandMissing(command)
         }
         let isOAuth = server.args.contains("mcp-remote")
-        let deadline = Date().addingTimeInterval(isOAuth ? 240 : 90)
+        let deadline = Date().addingTimeInterval(isOAuth ? 300 : 180)
 
         var environment = LoginEnvironment.current
         for (key, value) in server.env { environment[key] = value }

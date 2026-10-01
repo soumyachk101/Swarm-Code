@@ -236,7 +236,7 @@ final class MCPProxy: @unchecked Sendable {
         }
         if let transferEncoding = clientHeaders["transfer-encoding"],
            transferEncoding.lowercased().contains("chunked") {
-            respond(connection: connection, status: 411, body: Self.jsonError("chunked request bodies are not supported"))
+            readChunkedBody(connection: connection, method: method, path: path, clientHeaders: clientHeaders, buffer: rest, decoded: Data())
             return
         }
         let contentLength = max(0, clientHeaders["content-length"].flatMap(Int.init) ?? 0)
@@ -248,6 +248,139 @@ final class MCPProxy: @unchecked Sendable {
             routeRequest(connection: connection, method: method, path: path, clientHeaders: clientHeaders, body: Data(rest.prefix(contentLength)))
         } else {
             readBody(connection: connection, method: method, path: path, clientHeaders: clientHeaders, buffer: rest, need: contentLength)
+        }
+    }
+
+    private func readChunkedBody(
+        connection: NWConnection,
+        method: String,
+        path: String,
+        clientHeaders: [String: String],
+        buffer: Data,
+        decoded: Data
+    ) {
+        var currentBuffer = buffer
+        var currentDecoded = decoded
+        let crlf = Data("\r\n".utf8)
+
+        while true {
+            guard let lineRange = currentBuffer.range(of: crlf) else {
+                receiveMoreChunked(
+                    connection: connection,
+                    method: method,
+                    path: path,
+                    clientHeaders: clientHeaders,
+                    buffer: currentBuffer,
+                    decoded: currentDecoded
+                )
+                return
+            }
+            let sizeLine = currentBuffer[currentBuffer.startIndex..<lineRange.lowerBound]
+            guard let sizeStr = String(data: sizeLine, encoding: .ascii)?.trimmingCharacters(in: .whitespaces) else {
+                respond(connection: connection, status: 400, body: Self.jsonError("invalid chunk size"))
+                return
+            }
+            let hexPart = String(sizeStr.prefix { $0 != ";" && $0 != " " })
+            guard let chunkSize = Int(hexPart, radix: 16), chunkSize >= 0 else {
+                respond(connection: connection, status: 400, body: Self.jsonError("invalid chunk size: \(hexPart)"))
+                return
+            }
+
+            if chunkSize == 0 {
+                let remaining = currentBuffer[lineRange.upperBound...]
+                if remaining.range(of: crlf) != nil {
+                    var cleanHeaders = clientHeaders
+                    cleanHeaders.removeValue(forKey: "transfer-encoding")
+                    cleanHeaders["content-length"] = "\(currentDecoded.count)"
+                    routeRequest(
+                        connection: connection,
+                        method: method,
+                        path: path,
+                        clientHeaders: cleanHeaders,
+                        body: currentDecoded
+                    )
+                    return
+                } else {
+                    receiveMoreChunked(
+                        connection: connection,
+                        method: method,
+                        path: path,
+                        clientHeaders: clientHeaders,
+                        buffer: currentBuffer,
+                        decoded: currentDecoded
+                    )
+                    return
+                }
+            }
+
+            let dataStart = lineRange.upperBound
+            let expectedEnd = dataStart.advanced(by: chunkSize)
+            let crlfEnd = expectedEnd.advanced(by: 2)
+
+            guard currentBuffer.endIndex >= crlfEnd else {
+                receiveMoreChunked(
+                    connection: connection,
+                    method: method,
+                    path: path,
+                    clientHeaders: clientHeaders,
+                    buffer: currentBuffer,
+                    decoded: currentDecoded
+                )
+                return
+            }
+
+            let chunkData = currentBuffer[dataStart..<expectedEnd]
+            currentDecoded.append(chunkData)
+            if currentDecoded.count > Self.bodyLimit {
+                respond(connection: connection, status: 413, body: Self.jsonError("request body too large"))
+                return
+            }
+
+            guard currentBuffer[expectedEnd..<crlfEnd] == crlf else {
+                respond(connection: connection, status: 400, body: Self.jsonError("malformed chunk trailer"))
+                return
+            }
+
+            currentBuffer = Data(currentBuffer[crlfEnd...])
+        }
+    }
+
+    private func receiveMoreChunked(
+        connection: NWConnection,
+        method: String,
+        path: String,
+        clientHeaders: [String: String],
+        buffer: Data,
+        decoded: Data
+    ) {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: Self.headLimit) { [weak self] data, _, isComplete, error in
+            guard let self else {
+                connection.cancel()
+                return
+            }
+            if let data, !data.isEmpty {
+                var next = buffer
+                next.append(data)
+                self.readChunkedBody(
+                    connection: connection,
+                    method: method,
+                    path: path,
+                    clientHeaders: clientHeaders,
+                    buffer: next,
+                    decoded: decoded
+                )
+            } else if isComplete || error != nil {
+                self.respond(connection: connection, status: 400, body: Self.jsonError("unexpected EOF in chunked body"))
+            } else {
+                self.readChunkedBody(
+                    connection: connection,
+                    method: method,
+                    path: path,
+                    clientHeaders: clientHeaders,
+                    buffer: buffer,
+                    decoded: decoded
+                )
+            }
         }
     }
 
@@ -276,15 +409,33 @@ final class MCPProxy: @unchecked Sendable {
     }
 
     private func routeRequest(connection: NWConnection, method: String, path: String, clientHeaders: [String: String], body: Data) {
-        let bare = String(path.prefix(upTo: path.firstIndex(of: "?") ?? path.endIndex))
+        let bare: String
+        let queryString: String
+        if let qIndex = path.firstIndex(of: "?") {
+            bare = String(path[..<qIndex])
+            queryString = String(path[qIndex...])
+        } else {
+            bare = path
+            queryString = ""
+        }
+
         // A path the proxy holds no route for is a bad gateway, never a 404: the app reads a 404
         // seen through the proxy as the server's own answer (GitLab answers 404 while MCP is off).
         guard bare.hasPrefix("/mcp/") else {
             respond(connection: connection, status: 502, body: Self.jsonError("unknown server"))
             return
         }
-        let serverID = String(bare.dropFirst("/mcp/".count))
-        guard !serverID.isEmpty, !serverID.contains("/") else {
+        let remainder = String(bare.dropFirst("/mcp/".count))
+        let serverID: String
+        let subpath: String
+        if let slashIndex = remainder.firstIndex(of: "/") {
+            serverID = String(remainder[..<slashIndex])
+            subpath = String(remainder[slashIndex...])
+        } else {
+            serverID = remainder
+            subpath = ""
+        }
+        guard !serverID.isEmpty else {
             respond(connection: connection, status: 502, body: Self.jsonError("unknown server"))
             return
         }
@@ -300,7 +451,7 @@ final class MCPProxy: @unchecked Sendable {
                 return
             }
             do {
-                try await self.sendUpstream(box: box, serverID: serverID, route: route, method: method, clientHeaders: clientHeaders, body: body)
+                try await self.sendUpstream(box: box, serverID: serverID, route: route, method: method, subpath: subpath, queryString: queryString, clientHeaders: clientHeaders, body: body)
             } catch {
                 Self.log.error("request to '\(serverID)' failed: \(error.localizedDescription)")
                 self.respond(connection: box.connection, status: 502, body: Self.jsonError("upstream request failed"))
@@ -308,8 +459,39 @@ final class MCPProxy: @unchecked Sendable {
         }
     }
 
-    private func sendUpstream(box: ConnectionBox, serverID: String, route: Route, method: String, clientHeaders: [String: String], body: Data) async throws {
-        guard let upstreamURL = URL(string: route.upstream) else {
+    private func buildForwardedURL(upstream: String, subpath: String, query: String) -> URL? {
+        var base = upstream
+        let trimmedSub = subpath.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        if !trimmedSub.isEmpty {
+            if !base.hasSuffix("/") {
+                base.append("/")
+            }
+            base.append(trimmedSub)
+        }
+        if !query.isEmpty {
+            let cleanQuery = query.hasPrefix("?") ? String(query.dropFirst()) : query
+            if !cleanQuery.isEmpty {
+                if base.contains("?") {
+                    base.append("&\(cleanQuery)")
+                } else {
+                    base.append("?\(cleanQuery)")
+                }
+            }
+        }
+        return URL(string: base)
+    }
+
+    private func sendUpstream(
+        box: ConnectionBox,
+        serverID: String,
+        route: Route,
+        method: String,
+        subpath: String,
+        queryString: String,
+        clientHeaders: [String: String],
+        body: Data
+    ) async throws {
+        guard let upstreamURL = buildForwardedURL(upstream: route.upstream, subpath: subpath, query: queryString) else {
             throw URLError(.badURL)
         }
         var request = URLRequest(url: upstreamURL)
@@ -321,6 +503,7 @@ final class MCPProxy: @unchecked Sendable {
             ("mcp-session-id", "Mcp-Session-Id"),
             ("mcp-protocol-version", "MCP-Protocol-Version"),
             ("last-event-id", "Last-Event-ID"),
+            ("user-agent", "User-Agent"),
         ]
         for (clientName, canonicalName) in passthrough {
             if let value = clientHeaders[clientName] {
@@ -329,6 +512,9 @@ final class MCPProxy: @unchecked Sendable {
         }
         for (name, value) in route.headers {
             request.setValue(value, forHTTPHeaderField: name)
+        }
+        if !route.usesOAuth, request.value(forHTTPHeaderField: "Authorization") == nil, let auth = clientHeaders["authorization"] {
+            request.setValue(auth, forHTTPHeaderField: "Authorization")
         }
         if route.usesOAuth {
             let token: String
@@ -369,6 +555,9 @@ final class MCPProxy: @unchecked Sendable {
         }
         if let cacheControl = response.value(forHTTPHeaderField: "Cache-Control") {
             headers.append(("Cache-Control", cacheControl))
+        }
+        if let wwwAuth = response.value(forHTTPHeaderField: "WWW-Authenticate") {
+            headers.append(("WWW-Authenticate", wwwAuth))
         }
         let connection = box.connection
         if contentType?.lowercased().contains("text/event-stream") == true {

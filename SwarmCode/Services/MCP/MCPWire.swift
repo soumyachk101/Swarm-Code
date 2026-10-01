@@ -4,7 +4,7 @@ import Synchronization
 /// The wire pieces MCPHub and MCPProbe share. The HTTP POST returns at the first SSE
 /// message with a matching id, so a stream the server holds open doesn't hang it.
 enum MCPWire {
-    nonisolated static let protocolVersion = "2025-06-18"
+    nonisolated static let protocolVersion = "2024-11-05"
 
     nonisolated static func initializeParams() -> JSONValue {
         .object([
