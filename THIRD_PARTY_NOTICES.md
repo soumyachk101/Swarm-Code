@@ -2,7 +2,7 @@
 
 ## Swarm Code
 
-Swarm Code itself is licensed under the GNU AGPL v3.0 with additional attribution terms (see LICENSE). The notices below are for what it builds on and are preserved as their licenses require.
+Swarm Code is licensed under the MIT License (see LICENSE). The notices below are for what it builds on and are preserved as their licenses require.
 
 ## SwarmCode
 
